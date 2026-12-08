@@ -1,0 +1,88 @@
+{
+  "commit": "c6c119d886c78586514743b47b37964dfdb14a42",
+  "dependencies": {},
+  "dirty": false,
+  "entries": {
+    "math": {
+      "api": {
+        "entry": -1,
+        "functions": 14,
+        "modules": [
+          {
+            "exports": [
+              {
+                "name": "half",
+                "type": "(arg0: number) => number"
+              },
+              {
+                "name": "lerp",
+                "type": "(arg0: number, arg1: number, arg2: number) => number"
+              },
+              {
+                "name": "div_ceil",
+                "type": "(arg0: number, arg1: number) => number"
+              },
+              {
+                "name": "isqrt",
+                "type": "(arg0: number) => number"
+              },
+              {
+                "name": "lcm",
+                "type": "(arg0: number, arg1: number) => number"
+              },
+              {
+                "name": "gcd",
+                "type": "(arg0: number, arg1: number) => number"
+              },
+              {
+                "name": "pow",
+                "type": "(arg0: number, arg1: number) => number"
+              },
+              {
+                "name": "clamp",
+                "type": "(arg0: number, arg1: number, arg2: number) => number"
+              },
+              {
+                "name": "max",
+                "type": "(arg0: number, arg1: number) => number"
+              },
+              {
+                "name": "min",
+                "type": "(arg0: number, arg1: number) => number"
+              },
+              {
+                "name": "sign",
+                "type": "(arg0: number) => number"
+              },
+              {
+                "name": "abs",
+                "type": "(arg0: number) => number"
+              },
+              {
+                "name": "twice",
+                "type": "(arg0: number) => number"
+              }
+            ],
+            "id": "math.ts"
+          }
+        ],
+        "services": [],
+        "view": -1
+      },
+      "file": "math.zx",
+      "interface": "math.zx.d.ts",
+      "interface_sha256": "7d92cacd807b0a52dc3f3df678c57188c5f2689afdbaeababfece42fb6374ac8",
+      "kind": "library",
+      "sha256": "92e5629fec3a833e9d1efdb0ee80f2ad41b24f36ac3187cae3610611d9b58482",
+      "source": "math.ts"
+    }
+  },
+  "format": 1,
+  "name": "ziran/math",
+  "toolchain": {
+    "commit": "729d38c37d32d2508a46aa01551d04629ce0c31f",
+    "compiler_sha256": "9e5a987985393a644c3b7581817c11b4aa3708e283c6c0fe6d95170ae169230a",
+    "repository": "ziran/tao",
+    "ziran_sha256": "840363c61122ea2f83415205eb6d8d645bb4adc4c9b4e738528b6a0136156308"
+  }
+}
