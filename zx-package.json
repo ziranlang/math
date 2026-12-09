@@ -7,5 +7,9 @@
       "source": "math.ts",
       "kind": "library"
     }
+  },
+  "hosts": {
+    "native": "native.json",
+    "include": ["ziran_math.h"]
   }
 }

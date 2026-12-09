@@ -1,0 +1,4 @@
+{
+  "register": "zx_math_register",
+  "sources": ["math.c", "native.c"]
+}
