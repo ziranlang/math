@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "ziran/math",
-  "description": "Generic Tao math module for portable ZX applications.",
+  "description": "Small number helpers such as absolute value and sign.",
   "entries": {
     "math": {
       "source": "math.ts",
