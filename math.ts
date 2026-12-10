@@ -1,4 +1,4 @@
-import { native } from "ziran/host";
+import { native } from "ziran";
 
 export const twice: (value: number) => number = native("math.twice");
 
