@@ -3,6 +3,20 @@
 
 #include <stdint.h>
 
+double zx_math_twice(double value);
+double zx_math_abs(double value);
+double zx_math_sign(double value);
+double zx_math_min(double a, double b);
+double zx_math_max(double a, double b);
+double zx_math_clamp(double value, double low, double high);
+double zx_math_pow(double base, double exponent);
+double zx_math_gcd(double a, double b);
+double zx_math_lcm(double a, double b);
+double zx_math_isqrt(double value);
+double zx_math_div_ceil(double a, double b);
+double zx_math_lerp(double a, double b, double t);
+double zx_math_half(double value);
+
 typedef struct {
   uint64_t words[4];
 } ZxMathRandom;
