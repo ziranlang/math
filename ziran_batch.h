@@ -64,6 +64,36 @@ static inline void *zm_reserve(void *data, size_t *capacity, size_t count,
   return p;
 }
 
+typedef struct {
+  float x, y, u, v;
+  unsigned char r, g, b, a;
+} ZmVertex;
+
+static inline unsigned char zm_channel(float x) {
+  return x <= 0 ? 0 : x >= 1 ? 255 : (unsigned char)(x * 255.0f + 0.5f);
+}
+
+/* Bake one sprite in local batch space. A renderer can reuse these triangles
+ * for every instance and transform the batch as a whole. */
+static inline void zm_sprite_vertices(const ZmSprite *item, ZmVertex out[6]) {
+  const ZmRegion *q = &item->region;
+  ZmAffine m = item->matrix;
+  ZmColor color = item->tint;
+  float u0 = (float)(q->x / q->source_width), v0 = (float)(q->y / q->source_height),
+        u1 = (float)((q->x + q->width) / q->source_width),
+        v1 = (float)((q->y + q->height) / q->source_height);
+  float ax = m.a * (float)q->width, ay = m.b * (float)q->width,
+        bx = m.c * (float)q->height, by = m.d * (float)q->height;
+  unsigned char r = zm_channel(color.r), g = zm_channel(color.g),
+                b = zm_channel(color.b), a = zm_channel(color.a);
+  out[0] = (ZmVertex){m.e, m.f, u0, v0, r, g, b, a};
+  out[1] = (ZmVertex){ax + m.e, ay + m.f, u1, v0, r, g, b, a};
+  out[2] = (ZmVertex){ax + bx + m.e, ay + by + m.f, u1, v1, r, g, b, a};
+  out[3] = out[0];
+  out[4] = out[2];
+  out[5] = (ZmVertex){bx + m.e, by + m.f, u0, v1, r, g, b, a};
+}
+
 typedef enum { ZM_FAN, ZM_STRIP, ZM_TRIANGLES, ZM_POINTS } ZmTopology;
 
 /* Translate a triangle-list corner into a source index with consistent winding. */
