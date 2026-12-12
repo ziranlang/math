@@ -194,7 +194,9 @@ int zx_math_bezier_evaluate(const ZxMathPoint *points, size_t count, double t,
   if (!count || count > SIZE_MAX / sizeof *points) {
     return 0;
   }
-  ZxMathPoint *work = malloc(count * sizeof *work);
+  /* Common linear, quadratic and cubic paths fit in four stack slots. */
+  ZxMathPoint local[4];
+  ZxMathPoint *work = count <= 4 ? local : malloc(count * sizeof *work);
   if (!work) {
     return 0;
   }
@@ -205,7 +207,9 @@ int zx_math_bezier_evaluate(const ZxMathPoint *points, size_t count, double t,
     }
   }
   memcpy(out, work, sizeof *out);
-  free(work);
+  if (work != local) {
+    free(work);
+  }
   return 1;
 }
 
