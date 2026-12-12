@@ -1,4 +1,4 @@
 {
   "register": "zx_math_register",
-  "sources": ["math.c", "numeric.c", "native.c"]
+  "sources": ["math.c", "geometry.c", "dynamics.c", "constraints.c", "numeric.c", "native.c"]
 }

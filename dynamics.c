@@ -1,0 +1,249 @@
+#include "ziran_physics.h"
+#include <float.h>
+#include <stdlib.h>
+
+static int compare_proxy(const void *left, const void *right) {
+  const ZpProxy *a = left, *b = right;
+  double x = a->bounds.low.x, y = b->bounds.low.x;
+  return (x > y) - (x < y);
+}
+
+void zp_sweep(ZpProxy *proxies, size_t count, ZpVisit visit, void *context) {
+  if (count < 2) {
+    return;
+  }
+  qsort(proxies, count, sizeof(*proxies), compare_proxy);
+  for (size_t i = 0; i < count; i++) {
+    const ZpProxy *a = proxies + i;
+    for (size_t j = i + 1; j < count; j++) {
+      const ZpProxy *b = proxies + j;
+      if (b->bounds.low.x > a->bounds.high.x) {
+        break;
+      }
+      if (a->body == b->body || a->bounds.low.y > b->bounds.high.y ||
+          a->bounds.high.y < b->bounds.low.y) {
+        continue;
+      }
+      if (a->body < b->body) {
+        visit(context, a, b);
+      } else {
+        visit(context, b, a);
+      }
+    }
+  }
+}
+
+/* Convex parts never exceed eight vertices. Chains expose one edge per child. */
+typedef struct {
+  ZpVec v[8];
+  size_t count;
+  double radius;
+} Part;
+
+static Part part(const ZpShape *s, ZpPose pose, size_t child) {
+  Part p = {.count = s->kind == ZP_CHAIN ? 2 : s->count, .radius = s->radius};
+  zp_transform(pose, s->points + child, p.v, p.count);
+  return p;
+}
+
+static ZpVec support(const Part *p, ZpVec axis) {
+  ZpVec point = p->v[0];
+  double best = zp_dot(point, axis);
+  int count = 1;
+  for (size_t i = 1; i < p->count; i++) {
+    double d = zp_dot(p->v[i], axis);
+    if (d > best + 1e-10) {
+      point = p->v[i];
+      best = d;
+      count = 1;
+    } else if (fabs(d - best) < 1e-10) {
+      point = zp_add(point, p->v[i]);
+      count++;
+    }
+  }
+  return zp_add(zp_mul(point, 1.0 / count), zp_mul(axis, p->radius));
+}
+
+static int test_axis(const Part *a, const Part *b, ZpVec axis, ZpHit *hit) {
+  ZpVec n = zp_unit(axis);
+  double lo = DBL_MAX, hi = -DBL_MAX, low = DBL_MAX, high = -DBL_MAX;
+  for (size_t i = 0; i < a->count; i++) {
+    double d = zp_dot(a->v[i], n);
+    if (d < lo) {
+      lo = d;
+    }
+    if (d > hi) {
+      hi = d;
+    }
+  }
+  for (size_t i = 0; i < b->count; i++) {
+    double d = zp_dot(b->v[i], n);
+    if (d < low) {
+      low = d;
+    }
+    if (d > high) {
+      high = d;
+    }
+  }
+  double forward = hi - low, reverse = high - lo,
+         depth = fmin(forward, reverse) + a->radius + b->radius;
+  if (depth < 0) {
+    return 0;
+  }
+  if (depth < hit->depth) {
+    hit->depth = depth;
+    hit->normal = forward < reverse ? n : zp_mul(n, -1);
+  }
+  return 1;
+}
+
+int zp_intersect(const ZpShape *sa, ZpPose pa, size_t ia, const ZpShape *sb, ZpPose pb,
+                 size_t ib, ZpHit *hit) {
+  if (!zp_valid_part(sa, ia) || !zp_valid_part(sb, ib) || !hit) {
+    return 0;
+  }
+  Part a = part(sa, pa, ia), b = part(sb, pb, ib);
+  *hit = (ZpHit){.depth = DBL_MAX};
+  if (a.count == 1 && b.count == 1) {
+    ZpVec d = zp_sub(b.v[0], a.v[0]);
+    double distance = zp_length(d);
+    hit->depth = a.radius + b.radius - distance;
+    if (hit->depth < 0) {
+      return 0;
+    }
+    hit->normal = distance > 0 ? zp_mul(d, 1 / distance) : (ZpVec){1, 0};
+  } else {
+    for (int side = 0; side < 2; side++) {
+      const Part *p = side ? &b : &a, *other = side ? &a : &b;
+      if (p->count == 1) {
+        continue;
+      }
+      for (size_t i = 0; i < p->count; i++) {
+        ZpVec edge = zp_sub(p->v[(i + 1) % p->count], p->v[i]);
+        if (!test_axis(&a, &b, zp_perp(edge), hit)) {
+          return 0;
+        }
+        if (p->count == 2 && !test_axis(&a, &b, edge, hit)) {
+          return 0;
+        }
+        if (other->count == 1 &&
+            !test_axis(&a, &b, zp_sub(p->v[i], other->v[0]), hit)) {
+          return 0;
+        }
+      }
+    }
+  }
+  ZpVec x = support(&a, hit->normal), y = support(&b, zp_mul(hit->normal, -1));
+  hit->point = a.count == 1   ? zp_sub(x, zp_mul(hit->normal, hit->depth / 2))
+               : b.count == 1 ? zp_add(y, zp_mul(hit->normal, hit->depth / 2))
+                              : zp_mul(zp_add(x, y), .5);
+  return 1;
+}
+
+ZpBody zp_body(ZpMotion kind, ZpVec p) {
+  return (ZpBody){.pose.p = p,
+                  .mass.mass = kind == ZP_DYNAMIC ? 1 : 0,
+                  .motion = kind,
+                  .active = 1,
+                  .awake = 1,
+                  .gravity_scale = 1,
+                  .sleeping_allowed = 1};
+}
+
+static double inverse_mass(const ZpBody *b) {
+  return b->motion == ZP_DYNAMIC && b->mass.mass > 0 ? 1 / b->mass.mass : 0;
+}
+
+static double inverse_inertia(const ZpBody *b) {
+  double i = b->mass.inertia - b->mass.mass * zp_dot(b->mass.center, b->mass.center);
+  return !b->fixed && b->motion == ZP_DYNAMIC && i > 1e-14 ? 1 / i : 0;
+}
+
+static ZpVec arm(const ZpBody *b, ZpVec p) {
+  return zp_sub(p, zp_world(b->pose, b->mass.center));
+}
+
+ZpVec zp_velocity(const ZpBody *b, ZpVec p) {
+  return zp_add(b->velocity, zp_mul(zp_perp(arm(b, p)), b->omega));
+}
+
+void zp_apply(ZpBody *b, ZpVec v, ZpVec p, double torque, int impulse, int wake) {
+  if (b->motion != ZP_DYNAMIC) {
+    return;
+  }
+  if (wake) {
+    b->awake = 1;
+    b->idle = 0;
+  }
+  if (!b->awake) {
+    return;
+  }
+  torque += zp_cross(arm(b, p), v);
+  if (impulse) {
+    b->velocity = zp_add(b->velocity, zp_mul(v, inverse_mass(b)));
+    b->omega += torque * inverse_inertia(b);
+  } else {
+    b->force = zp_add(b->force, v);
+    b->torque += torque;
+  }
+}
+
+void zp_integrate(ZpBody *b, ZpVec gravity, double dt, int sleeping) {
+  if (!b->active || !b->awake || b->motion == ZP_STATIC) {
+    return;
+  }
+  if (b->motion == ZP_DYNAMIC) {
+    ZpVec acc =
+        zp_add(zp_mul(gravity, b->gravity_scale), zp_mul(b->force, inverse_mass(b)));
+    b->velocity =
+        zp_mul(zp_add(b->velocity, zp_mul(acc, dt)), 1 / (1 + dt * b->damping));
+    b->omega = (b->omega + dt * b->torque * inverse_inertia(b)) /
+               (1 + dt * b->angular_damping);
+    if (sleeping && b->sleeping_allowed && zp_dot(b->velocity, b->velocity) < 1e-4 &&
+        fabs(b->omega) < 0.035) {
+      b->idle += dt;
+      if (b->idle > .5) {
+        b->awake = 0;
+        b->velocity = (ZpVec){0};
+        b->omega = 0;
+      }
+    } else {
+      b->idle = 0;
+    }
+  }
+  ZpVec shift = zp_mul(b->velocity, dt);
+  if (!b->fixed && b->omega != 0) {
+    ZpVec center = zp_rotate(b->mass.center, b->pose.angle);
+    b->pose.angle += dt * b->omega;
+    shift = zp_add(shift, zp_sub(center, zp_rotate(b->mass.center, b->pose.angle)));
+  }
+  b->pose.p = zp_add(b->pose.p, shift);
+}
+
+static double effective(const ZpBody *a, const ZpBody *b, ZpVec p, ZpVec n) {
+  double x = zp_cross(arm(a, p), n), y = zp_cross(arm(b, p), n);
+  return inverse_mass(a) + inverse_mass(b) + x * x * inverse_inertia(a) +
+         y * y * inverse_inertia(b);
+}
+
+void zp_collide(ZpBody *a, ZpBody *b, ZpHit *hit, double restitution, double friction) {
+  double ma = inverse_mass(a), mb = inverse_mass(b);
+  if (ma + mb == 0) {
+    return;
+  }
+  ZpVec n = hit->normal, p = hit->point, t = zp_perp(n),
+        delta = zp_sub(zp_velocity(b, p), zp_velocity(a, p));
+  double j = fmax(0, -(1 + restitution) * zp_dot(delta, n) / effective(a, b, p, n));
+  double f = fmax(-friction * j,
+                  fmin(friction * j, -zp_dot(delta, t) / effective(a, b, p, t)));
+  hit->normal_impulse = j;
+  hit->tangent_impulse = f;
+  ZpVec impulse = zp_add(zp_mul(n, j), zp_mul(t, f));
+  if (j > 0) {
+    zp_apply(a, zp_mul(impulse, -1), p, 0, 1, 1);
+    zp_apply(b, impulse, p, 0, 1, 1);
+  }
+  ZpVec correction = zp_mul(n, 0.8 * fmax(0, hit->depth - .001) / (ma + mb));
+  a->pose.p = zp_sub(a->pose.p, zp_mul(correction, ma));
+  b->pose.p = zp_add(b->pose.p, zp_mul(correction, mb));
+}
