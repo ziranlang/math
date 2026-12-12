@@ -126,6 +126,7 @@ ZpBounds zp_bounds(const ZpShape *shape, ZpPose pose, size_t child);
 int zp_contains(const ZpShape *shape, ZpPose pose, ZpVec p);
 int zp_ray(const ZpShape *shape, ZpPose pose, size_t child, ZpVec from, ZpVec to,
            double *fraction, ZpVec *normal);
+double zp_distance(const ZpShape *, ZpPose, const ZpShape *, ZpPose, ZpVec *, ZpVec *);
 int zp_intersect(const ZpShape *a, ZpPose pa, size_t ia, const ZpShape *b, ZpPose pb,
                  size_t ib, ZpHit *hit);
 
@@ -166,6 +167,7 @@ typedef struct ZpJoint {
   ZpBody *a, *b;
   struct ZpJoint *driver, *driven;
   ZpVec local_a, local_b, ground_a, ground_b, axis, target, offset, impulse;
+  double max_a, max_b;
   double reference, length, ratio, constant, frequency, damping, max_force, max_torque,
       angular_offset, correction;
   double lower, upper, speed, motor_force, motor_torque, motor_impulse, angular_impulse;

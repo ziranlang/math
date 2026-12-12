@@ -97,6 +97,56 @@ static int test_axis(const Part *a, const Part *b, ZpVec axis, ZpHit *hit) {
   return 1;
 }
 
+/* A minimum between disjoint convex parts occurs at a vertex projected
+ * onto an opposing edge. Keep squared distances until the winning pair. */
+double zp_distance(const ZpShape *sa, ZpPose pa, const ZpShape *sb, ZpPose pb, ZpVec *x,
+                   ZpVec *y) {
+  double best = DBL_MAX;
+  ZpHit hit;
+  for (size_t i = 0; zp_valid_part(sa, i); i++) {
+    Part a = part(sa, pa, i);
+    for (size_t j = 0; zp_valid_part(sb, j); j++) {
+      if (zp_intersect(sa, pa, i, sb, pb, j, &hit)) {
+        *x = *y = hit.point;
+        return 0;
+      }
+      Part b = part(sb, pb, j);
+      for (int reverse = 0; reverse < 2; reverse++) {
+        const Part *p = reverse ? &b : &a, *q = reverse ? &a : &b;
+        for (size_t v = 0; v < p->count; v++) {
+          for (size_t e = 0; e < q->count; e++) {
+            ZpVec start = q->v[e], edge = zp_sub(q->v[(e + 1) % q->count], start);
+            double square = zp_dot(edge, edge);
+            double t = square ? zp_dot(zp_sub(p->v[v], start), edge) / square : 0;
+            ZpVec point = zp_add(start, zp_mul(edge, t < 0   ? 0
+                                                     : t > 1 ? 1
+                                                             : t)),
+                  delta = zp_sub(p->v[v], point);
+            double d = zp_dot(delta, delta);
+            if (d < best) {
+              best = d;
+              *x = reverse ? point : p->v[v];
+              *y = reverse ? p->v[v] : point;
+            }
+          }
+        }
+      }
+    }
+  }
+  if (best == DBL_MAX) {
+    return -1;
+  }
+  double length = sqrt(best);
+  if (length <= sa->radius + sb->radius) {
+    *x = *y = zp_mul(zp_add(*x, *y), .5);
+    return 0;
+  }
+  ZpVec unit = zp_mul(zp_sub(*y, *x), 1 / length);
+  *x = zp_add(*x, zp_mul(unit, sa->radius));
+  *y = zp_sub(*y, zp_mul(unit, sb->radius));
+  return length - sa->radius - sb->radius;
+}
+
 int zp_intersect(const ZpShape *sa, ZpPose pa, size_t ia, const ZpShape *sb, ZpPose pb,
                  size_t ib, ZpHit *hit) {
   if (!zp_valid_part(sa, ia) || !zp_valid_part(sb, ib) || !hit) {

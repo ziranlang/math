@@ -167,6 +167,14 @@ void zp_solve(ZpJoint *j, double dt) {
     ZpVec left = zp_mul(zp_unit(u), impulse * inv(a));
     j->impulse = zp_mul(zp_unit(w), impulse * j->ratio);
     ZpVec right = zp_mul(j->impulse, inv(b));
+    if (inv(a) && j->max_a > 0 && zp_length(u) + impulse * inv(a) * dt > j->max_a) {
+      left = zp_mul(zp_unit(u), (j->max_a - zp_length(u)) / dt);
+    }
+    if (inv(b) && j->max_b > 0 &&
+        zp_length(w) + impulse * j->ratio * inv(b) * dt > j->max_b) {
+      right = zp_mul(zp_unit(w), (j->max_b - zp_length(w)) / dt);
+      j->impulse = zp_mul(right, 1 / inv(b));
+    }
     a->velocity = zp_add(a->velocity, left);
     b->velocity = zp_add(b->velocity, right);
     a->pose.p = zp_add(a->pose.p, zp_mul(left, dt));
