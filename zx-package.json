@@ -1,6 +1,7 @@
 {
   "format": 1,
   "name": "ziran/math",
+  "license": "BSD-3-Clause",
   "description": "Small number helpers such as absolute value and sign.",
   "entries": {
     "math": {
@@ -11,5 +12,6 @@
   "hosts": {
     "native": "native.json",
     "include": ["ziran_math.h", "ziran_vector.h", "ziran_physics.h", "ziran_batch.h"]
-  }
+  },
+  "assets": ["LICENSE"]
 }
