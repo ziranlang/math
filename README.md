@@ -17,6 +17,10 @@ conversion core in `math.c`. Those C sources compile directly into portable ZX.
 
 ## Simulation and drawing primitives
 
+`ziran_vector.h` defines the shared two-dimensional vector type, arithmetic,
+length, dot product, cross product and rotation. Portable callers can include
+this header independently of the shape and constraint data structures.
+
 `ziran_physics.h` exposes the geometry, rigid body and constraint functions in
 `geometry.c`, `dynamics.c` and `constraints.c`. Link with libm. Distances are in
 metres, angles in radians and time in seconds. The caller owns shape points,

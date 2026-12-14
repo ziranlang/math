@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Share portable `ziran_vector.h` operations between physics and other ZX
+  modules. Existing physics callers still include `ziran_physics.h`.
+
 - Add reusable C rigid body geometry, collision and constraint solvers,
   SSE2 point transforms on x86-64, and affine drawing batch primitives.
 
