@@ -11,7 +11,13 @@
   },
   "hosts": {
     "native": "native.json",
-    "include": ["ziran_math.h", "ziran_vector.h", "ziran_physics.h", "ziran_batch.h"]
+    "include": [
+      "ziran_math.h",
+      "ziran_vector.h",
+      "ziran_physics.h",
+      "ziran_batch.h",
+      "ziran_linalg.h"
+    ]
   },
   "assets": ["LICENSE"]
 }
