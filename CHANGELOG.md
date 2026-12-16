@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Extract portable value-vector arithmetic from the Three adapter into
+  `ziran_vector3.h`, sharing addition, subtraction, scaling, dot/cross products,
+  length and normalization with compatibility consumers.
+
 - Add `range.h` and `range.plan` to compute clipped index ranges in either direction.
 
 - Declare BSD-3-Clause in the package manifest and include the license in the package.
