@@ -2,16 +2,21 @@
   "format": 1,
   "name": "ziran/math",
   "license": "BSD-3-Clause",
-  "description": "Small number helpers such as absolute value and sign.",
+  "description": "Compute numeric functions, matrix operations and bounded index ranges.",
   "entries": {
     "math": {
       "source": "math.ts",
+      "kind": "library"
+    },
+    "range": {
+      "source": "range.c",
       "kind": "library"
     }
   },
   "hosts": {
     "native": "native.json",
     "include": [
+      "range.h",
       "ziran_math.h",
       "ziran_vector.h",
       "ziran_physics.h",

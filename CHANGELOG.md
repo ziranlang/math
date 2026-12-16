@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `range.h` and `range.plan` to compute clipped index ranges in either direction.
+
 - Declare BSD-3-Clause in the package manifest and include the license in the package.
 
 - Share portable `ziran_vector.h` operations between physics and other ZX

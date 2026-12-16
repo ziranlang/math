@@ -33,3 +33,25 @@ loop uses SSE2. Define `ZP_PORTABLE` to compare with the scalar C implementation
 `ziran_batch.h` provides affine transforms, tint multiplication, sprite storage,
 draw ranges and triangle indexing. These headers require no graphics context,
 Lua VM or LÖVE module.
+
+## Bounded index ranges
+
+`range.c` exports `plan(length, step, start?, stop?)`. Omit a bound or pass
+`null` to use the corresponding end of the sequence. The stop is exclusive.
+Negative bounds count from the end, and out-of-range bounds are clipped.
+`plan(6, -2)` selects 5, 3, 1. An explicit stop of −1 names index 5, so
+`plan(6, -2, 5, -1)` selects nothing. Use `first + i * step` for
+`0 <= i < count` after checking `ok`. A zero step, negative length or
+non-safe integer gives `ok = false`. An empty selection has `ok = true`.
+
+C99 callers include `range.h` and pass integer bounds with separate presence
+flags to `zx_range_plan`. It returns 1 on success and 0 for invalid inputs.
+The calculation uses constant space and handles the full signed `long long`
+range without negating the step or advancing beyond the final index.
+
+The arithmetic comes from the BSD-3-Clause Ziran `python/buffers.c` and
+`numpy/py_numpy.h` implementations. The reference checks used
+[CPython 3.13.1 slice handling](https://github.com/python/cpython/blob/v3.13.1/Objects/sliceobject.c)
+(PSF license) and [NumPy 2.2.4 iterators](https://github.com/numpy/numpy/blob/v2.2.4/numpy/_core/src/multiarray/iterators.c)
+(BSD-3-Clause). Both rely on Python objects. The shared implementation uses
+only C99 integer arithmetic. Adapters own input conversion and exceptions.
