@@ -19,7 +19,7 @@ typedef struct {
 
 enum { ZIRAN_BIGINT_AND, ZIRAN_BIGINT_OR, ZIRAN_BIGINT_XOR };
 
-static ZiranBigInt *ziran_bigint_trim(ZiranBigInt *a) {
+static inline ZiranBigInt *ziran_bigint_trim(ZiranBigInt *a) {
   while (a->n && !a->words[a->n - 1]) {
     a->n--;
   }
@@ -30,8 +30,8 @@ static ZiranBigInt *ziran_bigint_trim(ZiranBigInt *a) {
 }
 
 /* Capacity 2. */
-static ZiranBigInt *ziran_bigint_set_u64(ZiranBigInt *out, uint64_t magnitude,
-                                         int negative) {
+static inline ZiranBigInt *ziran_bigint_set_u64(ZiranBigInt *out, uint64_t magnitude,
+                                                int negative) {
   out->n = 2;
   out->words[0] = (uint32_t)magnitude;
   out->words[1] = (uint32_t)(magnitude >> 32);
@@ -40,7 +40,7 @@ static ZiranBigInt *ziran_bigint_set_u64(ZiranBigInt *out, uint64_t magnitude,
 }
 
 /* The low 64 bits of the two's-complement expansion. */
-static uint64_t ziran_bigint_low64(const ZiranBigInt *v) {
+static inline uint64_t ziran_bigint_low64(const ZiranBigInt *v) {
   uint64_t bits = v->n ? v->words[0] : 0;
   if (v->n > 1) {
     bits |= (uint64_t)v->words[1] << 32;
@@ -49,7 +49,7 @@ static uint64_t ziran_bigint_low64(const ZiranBigInt *v) {
 }
 
 /* Digit value of an ASCII digit or letter, or 36 for any other unit. */
-static unsigned ziran_bigint_digit(unsigned c) {
+static inline unsigned ziran_bigint_digit(unsigned c) {
   if (c >= '0' && c <= '9') {
     return c - '0';
   }
@@ -58,7 +58,7 @@ static unsigned ziran_bigint_digit(unsigned c) {
 }
 
 /* Limbs needed for `count` digits in `base` (2..36). */
-static size_t ziran_bigint_digits_capacity(size_t count, unsigned base) {
+static inline size_t ziran_bigint_digits_capacity(size_t count, unsigned base) {
   unsigned bits = 1;
   while ((1u << bits) < base) {
     bits++;
@@ -68,8 +68,8 @@ static size_t ziran_bigint_digits_capacity(size_t count, unsigned base) {
 
 /* Reads a nonempty run of digits in `base` (2..36). Returns 0 when a unit is
  * not a digit of that base. Capacity ziran_bigint_digits_capacity(n, base). */
-static int ziran_bigint_parse(ZiranBigInt *out, const uint16_t *s, size_t n,
-                              unsigned base, int negative) {
+static inline int ziran_bigint_parse(ZiranBigInt *out, const uint16_t *s, size_t n,
+                                     unsigned base, int negative) {
   out->n = 0;
   out->negative = negative;
   for (size_t i = 0; i < n; i++) {
@@ -92,7 +92,7 @@ static int ziran_bigint_parse(ZiranBigInt *out, const uint16_t *s, size_t n,
 }
 
 /* Limbs needed to hold an integral binary64 magnitude. */
-static size_t ziran_bigint_double_capacity(double magnitude) {
+static inline size_t ziran_bigint_double_capacity(double magnitude) {
   if (magnitude < 0x1p64) {
     return 2;
   }
@@ -103,7 +103,7 @@ static size_t ziran_bigint_double_capacity(double magnitude) {
 
 /* Converts a finite integral binary64. Larger values already hold the exact
  * significand, so split them into limbs without a decimal intermediate. */
-static ZiranBigInt *ziran_bigint_from_double(ZiranBigInt *out, double integral) {
+static inline ZiranBigInt *ziran_bigint_from_double(ZiranBigInt *out, double integral) {
   double magnitude = fabs(integral);
   if (magnitude < 0x1p64) {
     return ziran_bigint_set_u64(out, (uint64_t)magnitude, integral < 0);
@@ -121,7 +121,7 @@ static ZiranBigInt *ziran_bigint_from_double(ZiranBigInt *out, double integral) 
 
 /* Converts the magnitude directly to binary64. Keeps the leading 64 bits and
  * rounds the top 53 once, including all lower limbs in a halfway tie. */
-static double ziran_bigint_to_double(const ZiranBigInt *v) {
+static inline double ziran_bigint_to_double(const ZiranBigInt *v) {
   size_t n = v->n;
   if (n <= 2) {
     uint64_t bits = ziran_bigint_low64(v);
@@ -149,14 +149,14 @@ static double ziran_bigint_to_double(const ZiranBigInt *v) {
 }
 
 /* Bytes for ziran_bigint_to_text, including the sign and terminator. */
-static size_t ziran_bigint_text_capacity(const ZiranBigInt *a) {
+static inline size_t ziran_bigint_text_capacity(const ZiranBigInt *a) {
   return a->n * 32 + 3;
 }
 
 /* Writes lowercase digits in `base` (2..36) with a leading '-' for negative
  * values and returns the length. `scratch` holds a->n limbs. */
-static size_t ziran_bigint_to_text(char *out, uint32_t *scratch, const ZiranBigInt *a,
-                                   unsigned base) {
+static inline size_t ziran_bigint_to_text(char *out, uint32_t *scratch,
+                                          const ZiranBigInt *a, unsigned base) {
   size_t limbs = a->n, n = 0;
   memcpy(scratch, a->words, limbs * sizeof *scratch);
   do {
@@ -183,7 +183,7 @@ static size_t ziran_bigint_to_text(char *out, uint32_t *scratch, const ZiranBigI
   return n;
 }
 
-static int ziran_bigint_magnitude(const ZiranBigInt *a, const ZiranBigInt *b) {
+static inline int ziran_bigint_magnitude(const ZiranBigInt *a, const ZiranBigInt *b) {
   if (a->n != b->n) {
     return a->n > b->n ? 1 : -1;
   }
@@ -195,7 +195,7 @@ static int ziran_bigint_magnitude(const ZiranBigInt *a, const ZiranBigInt *b) {
   return 0;
 }
 
-static int ziran_bigint_compare(const ZiranBigInt *a, const ZiranBigInt *b) {
+static inline int ziran_bigint_compare(const ZiranBigInt *a, const ZiranBigInt *b) {
   if (a->negative != b->negative) {
     return a->negative ? -1 : 1;
   }
@@ -203,7 +203,8 @@ static int ziran_bigint_compare(const ZiranBigInt *a, const ZiranBigInt *b) {
 }
 
 /* Replaces |a| with |a| - |b|. Requires |a| >= |b|. */
-static void ziran_bigint_subtract_magnitude(ZiranBigInt *a, const ZiranBigInt *b) {
+static inline void ziran_bigint_subtract_magnitude(ZiranBigInt *a,
+                                                   const ZiranBigInt *b) {
   uint64_t borrow = 0;
   for (size_t i = 0; i < a->n; i++) {
     uint64_t difference = (uint64_t)a->words[i] - (i < b->n ? b->words[i] : 0) - borrow;
@@ -214,8 +215,8 @@ static void ziran_bigint_subtract_magnitude(ZiranBigInt *a, const ZiranBigInt *b
 }
 
 /* a + b, or a - b when `subtract`. Capacity max(a->n, b->n) + 1. */
-static ZiranBigInt *ziran_bigint_sum(ZiranBigInt *out, const ZiranBigInt *a,
-                                     const ZiranBigInt *b, int subtract) {
+static inline ZiranBigInt *ziran_bigint_sum(ZiranBigInt *out, const ZiranBigInt *a,
+                                            const ZiranBigInt *b, int subtract) {
   int sign = a->negative, other = b->negative ^ subtract;
   if (ziran_bigint_magnitude(a, b) < 0) {
     const ZiranBigInt *tmp = a;
@@ -245,8 +246,8 @@ static ZiranBigInt *ziran_bigint_sum(ZiranBigInt *out, const ZiranBigInt *a,
 }
 
 /* a * b. Capacity a->n + b->n, zero-filled. */
-static ZiranBigInt *ziran_bigint_product(ZiranBigInt *out, const ZiranBigInt *a,
-                                         const ZiranBigInt *b) {
+static inline ZiranBigInt *ziran_bigint_product(ZiranBigInt *out, const ZiranBigInt *a,
+                                                const ZiranBigInt *b) {
   out->n = a->n + b->n;
   out->negative = a->negative ^ b->negative;
   for (size_t i = 0; i < a->n; i++) {
@@ -264,8 +265,8 @@ static ZiranBigInt *ziran_bigint_product(ZiranBigInt *out, const ZiranBigInt *a,
 /* Truncating division by a nonzero divisor. The quotient takes the product of
  * the signs and the remainder the dividend's sign. Capacities a->n and
  * b->n + 1, zero-filled. */
-static void ziran_bigint_divide(ZiranBigInt *quotient, ZiranBigInt *remainder,
-                                const ZiranBigInt *a, const ZiranBigInt *b) {
+static inline void ziran_bigint_divide(ZiranBigInt *quotient, ZiranBigInt *remainder,
+                                       const ZiranBigInt *a, const ZiranBigInt *b) {
   quotient->n = a->n;
   remainder->n = 0;
   for (size_t bit = a->n * 32; bit--;) {
@@ -290,7 +291,7 @@ static void ziran_bigint_divide(ZiranBigInt *quotient, ZiranBigInt *remainder,
 }
 
 /* Two's complement of the n limbs in place. */
-static void ziran_bigint_complement(ZiranBigInt *v) {
+static inline void ziran_bigint_complement(ZiranBigInt *v) {
   uint64_t carry = 1;
   for (size_t i = 0; i < v->n; i++) {
     carry += (uint32_t)~v->words[i];
@@ -301,8 +302,8 @@ static void ziran_bigint_complement(ZiranBigInt *v) {
 
 /* The low n limbs of the infinite two's-complement expansion of a.
  * Capacity n, zero-filled. */
-static ZiranBigInt *ziran_bigint_window(ZiranBigInt *out, const ZiranBigInt *a,
-                                        size_t n) {
+static inline ZiranBigInt *ziran_bigint_window(ZiranBigInt *out, const ZiranBigInt *a,
+                                               size_t n) {
   out->n = n;
   out->negative = 0;
   memcpy(out->words, a->words, (a->n < n ? a->n : n) * sizeof *a->words);
@@ -314,7 +315,8 @@ static ZiranBigInt *ziran_bigint_window(ZiranBigInt *out, const ZiranBigInt *a,
 
 /* Reads the low `width` bits of a two's-complement window as a signed or
  * unsigned integer. A zero width leaves the value unchanged. */
-static ZiranBigInt *ziran_bigint_decode(ZiranBigInt *v, size_t width, int is_signed) {
+static inline ZiranBigInt *ziran_bigint_decode(ZiranBigInt *v, size_t width,
+                                               int is_signed) {
   if (!width) {
     return v;
   }
@@ -329,16 +331,16 @@ static ZiranBigInt *ziran_bigint_decode(ZiranBigInt *v, size_t width, int is_sig
 }
 
 /* Limbs for ziran_bigint_shift's result and its scratch window. */
-static size_t ziran_bigint_shift_capacity(const ZiranBigInt *a, uint32_t count,
-                                          int right) {
+static inline size_t ziran_bigint_shift_capacity(const ZiranBigInt *a, uint32_t count,
+                                                 int right) {
   return right ? a->n + 1 : a->n + count / 32 + 2;
 }
 
 /* Arithmetic shift by `count` bits; a right shift rounds toward negative
  * infinity. Both buffers hold ziran_bigint_shift_capacity limbs, zero-filled. */
-static ZiranBigInt *ziran_bigint_shift(ZiranBigInt *out, ZiranBigInt *window,
-                                       const ZiranBigInt *a, uint32_t count,
-                                       int right) {
+static inline ZiranBigInt *ziran_bigint_shift(ZiranBigInt *out, ZiranBigInt *window,
+                                              const ZiranBigInt *a, uint32_t count,
+                                              int right) {
   if (!a->n || !count) {
     out->n = a->n;
     out->negative = a->negative;
@@ -373,16 +375,16 @@ static ZiranBigInt *ziran_bigint_shift(ZiranBigInt *out, ZiranBigInt *window,
 
 /* Limbs for ziran_bigint_bitwise's result and its scratch window. The extra
  * sign limb keeps the top bit of the expansion unambiguous. */
-static size_t ziran_bigint_bitwise_capacity(const ZiranBigInt *a,
-                                            const ZiranBigInt *b) {
+static inline size_t ziran_bigint_bitwise_capacity(const ZiranBigInt *a,
+                                                   const ZiranBigInt *b) {
   return (a->n > b->n ? a->n : b->n) + 1;
 }
 
 /* Two's-complement AND, OR or XOR. Both buffers hold
  * ziran_bigint_bitwise_capacity limbs, zero-filled. */
-static ZiranBigInt *ziran_bigint_bitwise(ZiranBigInt *out, ZiranBigInt *scratch,
-                                         const ZiranBigInt *a, const ZiranBigInt *b,
-                                         int op) {
+static inline ZiranBigInt *ziran_bigint_bitwise(ZiranBigInt *out, ZiranBigInt *scratch,
+                                                const ZiranBigInt *a,
+                                                const ZiranBigInt *b, int op) {
   size_t n = ziran_bigint_bitwise_capacity(a, b);
   ZiranBigInt *x = ziran_bigint_window(out, a, n),
               *y = ziran_bigint_window(scratch, b, n);
