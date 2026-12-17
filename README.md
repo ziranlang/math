@@ -66,3 +66,16 @@ Separate states can be interleaved. The existing `ZxMathRandom` and public
 `zx_math_random_*` functions preserve their ABI and exact seeded sequence.
 Consumers choose default seeds, seed conversion and distribution/range policy.
 This is a deterministic generator, not a cryptographic random source.
+
+## Big integers
+
+`bigint.h` holds sign-and-magnitude integers in base-2^32 limbs (Ziran
+BSD-3-Clause), moved out of the ZX runtime so JavaScript `BigInt`, Python `int`
+and Temporal nanosecond arithmetic share one implementation. It provides digit
+parsing in bases 2–36, text output, exact binary64 conversion in both
+directions, comparison, addition, subtraction, multiplication, truncating
+division with remainder, two's-complement windows, signed and unsigned width
+decoding, arithmetic shifts and bitwise AND/OR/XOR. Functions never allocate:
+the caller passes zero-filled storage of the capacity each one names.
+Whitespace, prefixes, sign rules, size limits, error types and messages belong
+to each language adapter.

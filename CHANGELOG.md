@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add `bigint.h`, the base-2^32 big-integer arithmetic previously embedded in
+  the ZX runtime, with caller-allocated results for JavaScript BigInt, Python
+  int and Temporal consumers.
+
 - Share the caller-owned xoshiro256** generator in `random.h` between math and
   Lua, preserving exact seeded output and the public math ABI.
 
