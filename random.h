@@ -3,8 +3,6 @@
 
 #include <stdint.h>
 
-/* xoshiro256** with splitmix64 initialization. State is owned by the caller;
-   seed values and distribution/range policy belong to the consumer. */
 typedef struct {
   uint64_t words[4];
 } ZxRandom;
