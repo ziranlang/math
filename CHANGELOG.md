@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `digits.h`, exact shortest round-trip decimal digits for binary64 values,
+  and `ziran_bigint_scale` for in-place multiply-add.
+
 - Add `bigint.h`, the base-2^32 big-integer arithmetic previously embedded in
   the ZX runtime, with caller-allocated results for JavaScript BigInt, Python
   int and Temporal consumers.

@@ -79,3 +79,14 @@ decoding, arithmetic shifts and bitwise AND/OR/XOR. Functions never allocate:
 the caller passes zero-filled storage of the capacity each one names.
 Whitespace, prefixes, sign rules, size limits, error types and messages belong
 to each language adapter.
+
+## Shortest decimal digits
+
+`digits.h` produces the fewest significant decimal digits that read back as
+the same binary64 value (Ziran BSD-3-Clause). It runs the exact free-format
+algorithm of Steele & White and Burger & Dybvig on `bigint.h`, so it needs
+neither the host's `printf` nor its locale. Among equally short candidates it
+picks the closest, with ties to an even last digit, as ECMAScript
+`Number::toString` and Python `repr` require. `ziran_shortest_digits` returns
+the digits and a decimal exponent; signs, notation and special values belong
+to each language adapter.

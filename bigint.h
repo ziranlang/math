@@ -66,6 +66,20 @@ static inline size_t ziran_bigint_digits_capacity(size_t count, unsigned base) {
   return count ? (count * bits - 1) / 32 + 1 : 0;
 }
 
+/* Replaces |v| with |v| * factor + addend in place. Needs one spare limb. */
+static inline void ziran_bigint_scale(ZiranBigInt *v, uint32_t factor,
+                                      uint32_t addend) {
+  uint64_t carry = addend;
+  for (size_t j = 0; j < v->n; j++) {
+    carry += (uint64_t)v->words[j] * factor;
+    v->words[j] = (uint32_t)carry;
+    carry >>= 32;
+  }
+  if (carry) {
+    v->words[v->n++] = (uint32_t)carry;
+  }
+}
+
 /* Reads a nonempty run of digits in `base` (2..36). Returns 0 when a unit is
  * not a digit of that base. Capacity ziran_bigint_digits_capacity(n, base). */
 static inline int ziran_bigint_parse(ZiranBigInt *out, const uint16_t *s, size_t n,
@@ -77,15 +91,7 @@ static inline int ziran_bigint_parse(ZiranBigInt *out, const uint16_t *s, size_t
     if (digit >= base) {
       return 0;
     }
-    uint64_t carry = digit;
-    for (size_t j = 0; j < out->n; j++) {
-      carry += (uint64_t)out->words[j] * base;
-      out->words[j] = (uint32_t)carry;
-      carry >>= 32;
-    }
-    if (carry) {
-      out->words[out->n++] = (uint32_t)carry;
-    }
+    ziran_bigint_scale(out, base, digit);
   }
   ziran_bigint_trim(out);
   return 1;

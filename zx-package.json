@@ -19,6 +19,7 @@
       "range.h",
       "random.h",
       "bigint.h",
+      "digits.h",
       "ziran_math.h",
       "ziran_vector.h",
       "ziran_vector3.h",
