@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "random.h"
 
 double zx_math_twice(double value);
 double zx_math_abs(double value);
@@ -18,9 +19,7 @@ double zx_math_div_ceil(double a, double b);
 double zx_math_lerp(double a, double b, double t);
 double zx_math_half(double value);
 
-typedef struct {
-  uint64_t words[4];
-} ZxMathRandom;
+typedef ZxRandom ZxMathRandom;
 
 void zx_math_random_seed(ZxMathRandom *random, uint64_t seed);
 double zx_math_random_unit(ZxMathRandom *random);

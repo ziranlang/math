@@ -2,34 +2,12 @@
 
 #include <math.h>
 
-static uint64_t splitmix(uint64_t *x) {
-  uint64_t z = (*x += 0x9e3779b97f4a7c15ull);
-  z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ull;
-  z = (z ^ (z >> 27)) * 0x94d049bb133111ebull;
-  return z ^ (z >> 31);
-}
-
 void zx_math_random_seed(ZxMathRandom *random, uint64_t seed) {
-  for (int i = 0; i < 4; i++) {
-    random->words[i] = splitmix(&seed);
-  }
-}
-
-static uint64_t rotate(uint64_t x, int k) {
-  return (x << k) | (x >> (64 - k));
+  zx_random_seed(random, seed);
 }
 
 double zx_math_random_unit(ZxMathRandom *random) {
-  uint64_t *state = random->words;
-  uint64_t result = rotate(state[1] * 5, 7) * 9;
-  uint64_t t = state[1] << 17;
-  state[2] ^= state[0];
-  state[3] ^= state[1];
-  state[1] ^= state[2];
-  state[0] ^= state[3];
-  state[2] ^= t;
-  state[3] = rotate(state[3], 45);
-  return (double)(result >> 11) * (1.0 / 9007199254740992.0);
+  return zx_random_unit(random);
 }
 
 double zx_math_random_normal(ZxMathRandom *random, double deviation, double mean) {

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Share the caller-owned xoshiro256** generator in `random.h` between math and
+  Lua, preserving exact seeded output and the public math ABI.
+
 - Extract portable value-vector arithmetic from the Three adapter into
   `ziran_vector3.h`, sharing addition, subtraction, scaling, dot/cross products,
   length and normalization with compatibility consumers.

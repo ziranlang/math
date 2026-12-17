@@ -55,3 +55,14 @@ The arithmetic comes from the BSD-3-Clause Ziran `python/buffers.c` and
 (PSF license) and [NumPy 2.2.4 iterators](https://github.com/numpy/numpy/blob/v2.2.4/numpy/_core/src/multiarray/iterators.c)
 (BSD-3-Clause). Both rely on Python objects. The shared implementation uses
 only C99 integer arithmetic. Adapters own input conversion and exceptions.
+
+## Caller-owned random state
+
+`random.h` contains the shared xoshiro256**/splitmix64 implementation already
+used by `math.c` (Ziran BSD-3-Clause). Lua now calls that same C99 core instead
+of carrying another generator. `ZxRandom` owns four 64-bit state words; call
+`zx_random_seed` before `zx_random_unit`, which produces a binary64 in [0, 1).
+Separate states can be interleaved. The existing `ZxMathRandom` and public
+`zx_math_random_*` functions preserve their ABI and exact seeded sequence.
+Consumers choose default seeds, seed conversion and distribution/range policy.
+This is a deterministic generator, not a cryptographic random source.

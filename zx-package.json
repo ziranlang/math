@@ -17,6 +17,7 @@
     "native": "native.json",
     "include": [
       "range.h",
+      "random.h",
       "ziran_math.h",
       "ziran_vector.h",
       "ziran_vector3.h",
