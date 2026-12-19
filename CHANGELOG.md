@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Extract exact finite binary64 summation into caller-owned `sum.h`. Round once
+  to nearest with ties to even, expose zero sign explicitly, reject nonfinite
+  or over-capacity inputs without mutation, and allow repeated result reads.
+
 - Add `digits.h`, exact shortest round-trip decimal digits for binary64 values,
   and `ziran_bigint_scale` for in-place multiply-add.
 

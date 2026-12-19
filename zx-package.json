@@ -17,6 +17,7 @@
     "native": "native.json",
     "include": [
       "range.h",
+      "sum.h",
       "random.h",
       "bigint.h",
       "digits.h",

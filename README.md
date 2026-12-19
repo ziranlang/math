@@ -1,5 +1,36 @@
 # Math
 
+## Exact finite binary64 sums
+
+`sum.h` provides `ZiranSum`, `ziran_sum_init`, `ziran_sum_add` and
+`ziran_sum_result`. The caller owns 552 bytes of storage; the core allocates
+nothing and depends only on C99 headers. Finite binary64 inputs accumulate
+exactly, including cancellation after intermediate magnitudes exceed `DBL_MAX`.
+The result rounds once to nearest with ties to even. Reading a result does not
+consume the accumulator. For an exact zero, the caller explicitly chooses its
+sign with the result function's second argument.
+
+`ziran_sum_add` returns zero, without mutation, for a nonfinite input or after
+`UINT64_MAX` accepted inputs. Input conversion, iterables, infinity/NaN policy,
+errors and language-specific zero-sign rules belong to adapters. A C99 caller
+can include this header directly; the ZX `Math.sumPrecise` adapter calls the
+same core. `tests/sum.c` checks rounding, subnormals, cancellation, rejection
+and reading an accumulator before adding more inputs.
+
+The core requires IEEE binary64 with the same byte order as `uint64_t`. A C99
+compile-time size/radix/precision/exponent check rejects unsupported layouts
+before copying representation bits. The 68-word magnitudes cover 2098 input
+bits plus 64 count bits. Language input-count limits belong to adapters.
+
+The implementation is extracted from the existing BSD-3-Clause Ziran
+`src/zx/math_namespace.h` at SDK revision `5394118c1`; it introduces no imported
+algorithm. The reuse review also checked [xsum](https://gitlab.com/radfordneal/xsum)
+(MIT, copyright through 2024) and [CPython 3.14.0 fsum](https://github.com/python/cpython/blob/v3.14.0/Modules/mathmodule.c)
+(PSF license). xsum offers more elaborate accumulators; CPython's wrapper depends
+on Python objects. The existing bounded integer accumulator already fits the
+portable C99 and ZX callers. The [ECMAScript sumPrecise specification](https://tc39.es/ecma262/multipage/numbers-and-dates.html#sec-math.sumprecise)
+is a compatibility reference, not the core's input or error contract.
+
 `math.ts` exposes the 13 numeric helpers through direct imports from `numeric.c`.
 The C implementation compiles into ZX and runs with the native or browser ZX
 engine. TypeScript contains the typed bindings; `numeric.c.d.ts` provides editor
