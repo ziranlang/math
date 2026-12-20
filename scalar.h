@@ -87,6 +87,15 @@ enum {
   ZIRAN_HYPOT
 };
 
+/* Scalar signatures describe the numeric core, independently of wire IDs or
+ * a language namespace. Reductions fold the corresponding binary operation. */
+static inline unsigned ziran_scalar_arity(unsigned operation) {
+  if (operation > ZIRAN_HYPOT) {
+    return 0;
+  }
+  return operation >= ZIRAN_ATAN2 ? 2 : 1;
+}
+
 static inline double ziran_scalar(unsigned operation, double x, double y) {
   switch (operation) {
   case ZIRAN_ABS:

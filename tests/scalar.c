@@ -61,6 +61,10 @@ static void decimal_test(void) {
 
 int main(void) {
   decimal_test();
+  for (unsigned operation = ZIRAN_ABS; operation <= ZIRAN_HYPOT; operation++) {
+    assert(ziran_scalar_arity(operation) == (operation < ZIRAN_ATAN2 ? 1u : 2u));
+  }
+  assert(ziran_scalar_arity(ZIRAN_HYPOT + 1) == 0);
   assert(isnan(zx_math_pow(2, INFINITY)));
   assert(isnan(zx_math_pow(2, 0.5)));
   assert(zx_math_pow(2, -1) == 0);
