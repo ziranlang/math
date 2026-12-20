@@ -121,3 +121,19 @@ picks the closest, with ties to an even last digit, as ECMAScript
 `Number::toString` and Python `repr` require. `ziran_shortest_digits` returns
 the digits and a decimal exponent; signs, notation and special values belong
 to each language adapter.
+
+`scalar.h` supplies value-free half-up rounding, sign preservation, modulo-u32
+conversion and leading-zero counts. Adapters own argument conversion. Integer
+`pow` rejects nonfinite or fractional exponents with NaN; `gcd`, `lcm` and
+`isqrt` reject nonfinite inputs with NaN instead of entering unbounded loops.
+`isqrt` supports finite binary64 inputs beyond the former 32-bit bound.
+Binary16/binary32 rounding reuses the existing BSD-3-Clause
+`ziran/bytes` IEEE-754 core rather than introducing another float packer.
+
+`decimal.h` converts validated unsigned decimal digits and a power of ten into
+binary64 with one nearest-even rounding. It reuses `bigint.h` integer operations
+and the scaling helpers in `digits.h`, with bounded stack storage and a sticky
+bit for input beyond 1100 significant digits. `ziran_radix_integer` performs the
+same rounding for base-2, base-8 and base-16 integers without allocating. Adapters
+own whitespace, signs, prefixes, grammar and special values. This extends the
+existing Ziran BSD-3-Clause exact integer core; no third-party code was copied.

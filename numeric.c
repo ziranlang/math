@@ -29,6 +29,9 @@ double zx_math_clamp(double value, double low, double high) {
 }
 
 double zx_math_pow(double base, double exponent) {
+  if (!isfinite(exponent) || floor(exponent) != exponent) {
+    return NAN;
+  }
   if (exponent < 0) {
     return 0;
   }
@@ -46,6 +49,9 @@ double zx_math_pow(double base, double exponent) {
 }
 
 double zx_math_gcd(double a, double b) {
+  if (!isfinite(a) || !isfinite(b)) {
+    return NAN;
+  }
   a = zx_math_abs(a);
   b = zx_math_abs(b);
   while (b != 0) {
@@ -57,6 +63,9 @@ double zx_math_gcd(double a, double b) {
 }
 
 double zx_math_lcm(double a, double b) {
+  if (!isfinite(a) || !isfinite(b)) {
+    return NAN;
+  }
   if (a == 0 || b == 0) {
     return 0;
   }
@@ -66,21 +75,21 @@ double zx_math_lcm(double a, double b) {
 }
 
 double zx_math_isqrt(double value) {
+  if (!isfinite(value)) {
+    return NAN;
+  }
   if (value < 1) {
     return 0;
   }
-  double remaining = value, bit = 1073741824, root = 0;
-  while (bit > remaining) {
-    bit = floor(bit / 4);
-  }
-  while (bit) {
-    if (remaining >= root + bit) {
-      remaining = remaining - root - bit;
-      root = floor(root / 2) + bit;
-    } else {
-      root = floor(root / 2);
+  double root = floor(sqrt(value));
+  /* Division avoids overflow and corrects a rounded-up square root. Above
+   * 2^53, adjacent integers are not representable in binary64. */
+  if (root <= 9007199254740992.0) {
+    if (root > value / root) {
+      root--;
+    } else if (root + 1 <= value / (root + 1)) {
+      root++;
     }
-    bit = floor(bit / 4);
   }
   return root;
 }

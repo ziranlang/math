@@ -3,6 +3,9 @@
   "name": "ziran/math",
   "license": "BSD-3-Clause",
   "description": "Compute numeric functions, matrix operations and bounded index ranges.",
+  "dependencies": {
+    "ziran/bytes": "088119b7cfea01cd8d94c22e28276c6c62181f70"
+  },
   "entries": {
     "math": {
       "source": "math.ts",
@@ -18,6 +21,8 @@
     "include": [
       "range.h",
       "sum.h",
+      "scalar.h",
+      "decimal.h",
       "random.h",
       "bigint.h",
       "digits.h",
