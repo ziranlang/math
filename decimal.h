@@ -57,6 +57,67 @@ static inline double ziran_radix_integer(const char *digits, size_t count,
   return ldexp((double)mantissa, bits > 53 ? (int)bits - 53 : 0);
 }
 
+/* Unsigned base 2, 4, 8, 16 or 32 digits times 2^exponent, rounded to the
+ * nearest binary64 with ties to even, including subnormals, underflow to zero
+ * and overflow to infinity. The significand keeps 64 bits plus a sticky bit,
+ * so rounding happens once at the final precision. Every digit is validated.
+ * Callers bound the exponent; |exponent| up to 2^40 cannot overflow. */
+static inline double ziran_radix_scaled(const char *digits, size_t count,
+                                        unsigned width, int64_t exponent) {
+  if (!count || width < 1 || width > 5) {
+    return NAN;
+  }
+  uint64_t mantissa = 0;
+  int64_t kept = 0, dropped = 0;
+  int sticky = 0;
+  for (size_t i = 0; i < count; i++) {
+    unsigned digit = ziran_bigint_digit((unsigned char)digits[i]);
+    if (digit >= (1u << width)) {
+      return NAN;
+    }
+    for (unsigned k = width; k--;) {
+      unsigned bit = (digit >> k) & 1;
+      if (!kept && !bit) {
+        continue;
+      }
+      if (kept < 64) {
+        mantissa = (mantissa << 1) | bit;
+        kept++;
+      } else {
+        sticky |= (int)bit;
+        dropped++;
+      }
+    }
+  }
+  if (!kept) {
+    return 0;
+  }
+  /* The value is mantissa * 2^low, plus the sticky bits below 2^low. */
+  int64_t low = exponent + dropped, top = low + kept - 1;
+  if (top > 1023) {
+    return INFINITY;
+  }
+  int64_t unit = top - 52 < -1074 ? -1074 : top - 52;
+  int64_t shift = unit - low;
+  if (shift <= 0) {
+    return ldexp((double)mantissa, (int)low);
+  }
+  uint64_t quotient = 0;
+  int guard = 0, rest = sticky;
+  if (shift < 64) {
+    quotient = mantissa >> shift;
+    guard = (int)((mantissa >> (shift - 1)) & 1);
+    rest |= (mantissa & ((UINT64_C(1) << (shift - 1)) - 1)) != 0;
+  } else if (shift == 64) {
+    guard = (int)(mantissa >> 63);
+    rest |= (mantissa << 1) != 0;
+  }
+  if (guard && (rest || (quotient & 1))) {
+    quotient++;
+  }
+  return ldexp((double)quotient, (int)unit);
+}
+
 static inline int ziran_decimal_bits(const ZiranBigInt *v) {
   uint32_t high = v->words[v->n - 1];
   int bits = 0;
