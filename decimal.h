@@ -16,11 +16,11 @@ typedef union {
   unsigned char storage[sizeof(ZiranBigInt) + ZIRAN_DECIMAL_LIMBS * sizeof(uint32_t)];
 } ZiranDecimalInteger;
 
-/* An unsigned integer in base 2, 8 or 16. Keep 53 bits plus guard/sticky,
+/* An unsigned integer in base 2, 4, 8, 16 or 32. Keep 53 bits plus guard/sticky,
  * validating the entire input even after the magnitude has overflowed. */
 static inline double ziran_radix_integer(const char *digits, size_t count,
                                          unsigned width) {
-  if (!count || (width != 1 && width != 3 && width != 4)) {
+  if (!count || width < 1 || width > 5) {
     return NAN;
   }
   uint64_t mantissa = 0;

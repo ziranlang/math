@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Accept base-4 and base-32 integers in the shared exact radix converter, fixing
+  ECMAScript `parseInt` callers while preserving digit validation and rounding.
+
 - Extract exact finite binary64 summation into caller-owned `sum.h`. Round once
   to nearest with ties to even, expose zero sign explicitly, reject nonfinite
   or over-capacity inputs without mutation, and allow repeated result reads.

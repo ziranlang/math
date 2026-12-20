@@ -134,6 +134,7 @@ Binary16/binary32 rounding reuses the existing BSD-3-Clause
 binary64 with one nearest-even rounding. It reuses `bigint.h` integer operations
 and the scaling helpers in `digits.h`, with bounded stack storage and a sticky
 bit for input beyond 1100 significant digits. `ziran_radix_integer` performs the
-same rounding for base-2, base-8 and base-16 integers without allocating. Adapters
-own whitespace, signs, prefixes, grammar and special values. This extends the
-existing Ziran BSD-3-Clause exact integer core; no third-party code was copied.
+same rounding for base-2, base-4, base-8, base-16 and base-32 integers without
+allocating. Adapters own whitespace, signs, prefixes, grammar and special values.
+This extends the existing Ziran BSD-3-Clause exact integer core; no third-party
+code was copied.

@@ -59,6 +59,50 @@ static void decimal_test(void) {
        "long-prefix midpoint/sticky rounding");
 }
 
+static void radix_test(void) {
+  static const char alphabet[] = "0123456789abcdefghijklmnopqrstuv";
+  const uint64_t edges[] = {0,
+                            1,
+                            3,
+                            31,
+                            UINT64_C(9007199254740991),
+                            UINT64_C(9007199254740993),
+                            UINT64_C(9007199254740995),
+                            UINT64_MAX};
+  for (unsigned i = 0; i < 508; i++) {
+    uint64_t value = i < 8 ? edges[i] : ((uint64_t)next() << 32) | next();
+    for (unsigned width = 1; width <= 5; width++) {
+      char text[65];
+      size_t count = 0;
+      uint64_t remaining = value;
+      do {
+        text[count++] = alphabet[remaining & ((1u << width) - 1)];
+        remaining >>= width;
+      } while (remaining);
+      for (size_t j = 0; j < count / 2; j++) {
+        char swap = text[j];
+        text[j] = text[count - j - 1];
+        text[count - j - 1] = swap;
+      }
+      assert(ziran_radix_integer(text, count, width) == (double)value);
+    }
+  }
+  assert(ziran_radix_integer("UV", 2, 5) == 991);
+  assert(isnan(ziran_radix_integer("w", 1, 5)));
+  assert(isnan(ziran_radix_integer("4", 1, 2)));
+  assert(isnan(ziran_radix_integer("0", 1, 0)));
+  assert(isnan(ziran_radix_integer("0", 1, 6)));
+  for (unsigned width = 1; width <= 5; width++) {
+    char long_input[1100];
+    memset(long_input, '1', sizeof long_input);
+    assert(isinf(ziran_radix_integer(long_input, sizeof long_input, width)));
+    long_input[sizeof long_input - 1] = '!';
+    assert(isnan(ziran_radix_integer(long_input, sizeof long_input, width)));
+  }
+  puts("PASS exact radix conversion: 2540 integer differential vectors, bases "
+       "2/4/8/16/32 and overflow validation");
+}
+
 int main(void) {
   decimal_test();
   for (unsigned operation = ZIRAN_ABS; operation <= ZIRAN_HYPOT; operation++) {
@@ -101,11 +145,12 @@ int main(void) {
   assert(ziran_scalar(ZIRAN_F16ROUND, 2049, 0) == 2048);
   assert(ziran_radix_integer("20000000000001", 14, 4) == 9007199254740992.0);
   assert(ziran_radix_integer("20000000000003", 14, 4) == 9007199254740996.0);
-  assert(isnan(ziran_radix_integer("0", 1, 2)));
+  assert(ziran_radix_integer("0", 1, 2) == 0);
   assert(isnan(ziran_radix_integer("2", 1, 1)));
   assert(isnan(ziran_radix_integer("", 0, 4)));
   assert(isinf(ziran_decimal("1", 1, INT64_MAX)));
   assert(ziran_decimal("1", 1, INT64_MIN) == 0);
+  radix_test();
   puts("PASS standalone scalar core, numeric input guards and radix rounding");
   return 0;
 }
