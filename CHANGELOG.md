@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add `libm.h`, portable binary64 elementary functions from musl 1.2.6 with
+  FMA contraction disabled and canonical NaN results, so every host and the
+  Ziran C frontend return the same bits. `ziran_scalar` uses them instead of
+  the host C library. `acosh` returns NaN for all negative inputs, fixing
+  musl's finite results for -2^26 < x <= -2.
+
 - Add `ziran_exact_digits`, every decimal digit of a double, and
   `ziran_round_digits`, rounding them to a digit position with ties to
   even. Together they give the exact digits C's `printf` writes for `%e`,

@@ -130,6 +130,78 @@ conversion and leading-zero counts. Adapters own argument conversion. Integer
 Binary16/binary32 rounding reuses the existing BSD-3-Clause
 `ziran/bytes` IEEE-754 core rather than introducing another float packer.
 
+## Portable elementary functions
+
+`libm.h` provides `ziran_sin`, `ziran_cos`, `ziran_tan`, `ziran_asin`,
+`ziran_acos`, `ziran_atan`, `ziran_atan2`, `ziran_sinh`, `ziran_cosh`,
+`ziran_tanh`, `ziran_asinh`, `ziran_acosh`, `ziran_atanh`, `ziran_exp`,
+`ziran_expm1`, `ziran_log`, `ziran_log1p`, `ziran_log2`, `ziran_log10`,
+`ziran_pow`, `ziran_cbrt` and `ziran_hypot`. Each returns the same bits on
+every host. `ziran_scalar` calls them, so the native engine, AOT executables,
+the engine compiled to WebAssembly and the browser script runtime share one
+math library. The browser runtime reaches it through the image reader. The host
+C library supplies only operations IEEE 754 defines exactly: `sqrt`, `fabs`,
+`floor`, `scalbn` and `isnan`. Every NaN result is the quiet NaN
+`0x7ff8000000000000`; `ziran_canonical_nan` applies the same rule elsewhere.
+Domain errors, exceptions and API names belong to adapters.
+
+The header requires binary64 evaluation (`FLT_EVAL_METHOD` 0) and rejects
+`-ffast-math`. It disables multiply-add contraction in its own functions, so a
+target with FMA rounds like one without. Clang uses the standard pragma and GCC
+uses `optimize("fp-contract=off")`. Clang's `-ffp-contract=fast` overrides the
+pragma, so builds must not pass it.
+
+`tests/libm.c` checks correctly rounded reference values, signed zeros,
+infinities and NaN results, plus digests of every result bit over 4,096
+generated and 27 special inputs per function (729 pairs for two-operand
+functions). The same file passes with GCC and Clang with and without FMA, with
+MinGW under Wine, with Emscripten, on all four Android ABIs and with the Ziran
+C frontend.
+
+The algorithms and constants are musl 1.2.6 `src/math` (MIT). Trigonometric,
+inverse, hyperbolic, `cbrt`, `hypot`, `log10`, `log1p` and `expm1` come from
+FreeBSD msun under Sun's notice. `exp`, `log`, `log2` and `pow` come from Arm's
+optimized routines (MIT). [LICENSE-musl.txt](LICENSE-musl.txt) carries the
+notices. Other options reviewed:
+
+- glibc: LGPL, and selects FMA variants per CPU.
+- FreeBSD msun directly: the same older algorithms, without Arm's ~0.52 ulp
+  `exp`, `log` and `pow`.
+- CORE-MATH: correctly rounded, but needs `fma`, 128-bit integers and much
+  larger tables.
+- V8's fdlibm port: C++.
+
+musl is C99, allocation-free and was already the library behind the
+WebAssembly engine.
+
+Mechanical changes from musl:
+
+- Configuration is resolved for binary64 without FMA: `double_t` becomes
+  `double`, and the FMA paths and long-double tables are removed.
+- The large argument reduction keeps only 53-bit precision.
+- Functions become `static inline` with a `ziran_libm_` prefix, and file
+  constants move into the functions that use them.
+- Evaluations that only raise exception flags are dropped.
+- The medium case of the pi/2 reduction jumps to a function-level label,
+  because the Ziran C frontend requires labels in an enclosing block.
+
+There are two intended differences. Public functions return the canonical NaN.
+`acosh` returns NaN for every negative input, where musl 1.2.6 returns finite
+values for -2^26 < x <= -2. Otherwise the results match musl bit for bit on
+200,000 generated inputs per function.
+
+Where results differ from glibc 2.41, the maximum errors against a 200-bit
+reference are:
+
+| Function | Ziran | glibc |
+| --- | --- | --- |
+| `cbrt` | 0.65 ulp | 2.24 ulp |
+| `log10` | 0.50 ulp | 0.57 ulp |
+| `sinh` | 0.81 ulp | 0.85 ulp |
+| `tanh` | 1.22 ulp | 1.79 ulp |
+| `exp` | 0.508 ulp | 0.503 ulp |
+| `sin` | 0.74 ulp | 0.50 ulp |
+
 `decimal.h` converts validated unsigned decimal digits and a power of ten into
 binary64 with one nearest-even rounding. It reuses `bigint.h` integer operations
 and the scaling helpers in `digits.h`, with bounded stack storage and a sticky

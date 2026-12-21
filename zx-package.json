@@ -22,6 +22,7 @@
       "range.h",
       "sum.h",
       "scalar.h",
+      "libm.h",
       "decimal.h",
       "random.h",
       "bigint.h",
@@ -34,5 +35,5 @@
       "ziran_linalg.h"
     ]
   },
-  "assets": ["LICENSE"]
+  "assets": ["LICENSE", "LICENSE-musl.txt"]
 }

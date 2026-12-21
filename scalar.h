@@ -4,8 +4,10 @@
 #include <math.h>
 #include <stdint.h>
 #include "../bytes/ieee754.h"
+#include "libm.h"
 
-/* Value-free binary64 operations. Callers own conversion and API policy. */
+/* Value-free binary64 operations. Callers own conversion and API policy.
+ * Elementary functions come from libm.h, so every host returns the same bits. */
 static inline double ziran_round_half_up(double value) {
   if (!isfinite(value)) {
     return value;
@@ -96,24 +98,24 @@ static inline unsigned ziran_scalar_arity(unsigned operation) {
   return operation >= ZIRAN_ATAN2 ? 2 : 1;
 }
 
-static inline double ziran_scalar(unsigned operation, double x, double y) {
+static inline double ziran_scalar_result(unsigned operation, double x, double y) {
   switch (operation) {
   case ZIRAN_ABS:
     return fabs(x);
   case ZIRAN_ACOS:
-    return acos(x);
+    return ziran_acos(x);
   case ZIRAN_ACOSH:
-    return acosh(x);
+    return ziran_acosh(x);
   case ZIRAN_ASIN:
-    return asin(x);
+    return ziran_asin(x);
   case ZIRAN_ASINH:
-    return asinh(x);
+    return ziran_asinh(x);
   case ZIRAN_ATAN:
-    return atan(x);
+    return ziran_atan(x);
   case ZIRAN_ATANH:
-    return atanh(x);
+    return ziran_atanh(x);
   case ZIRAN_CBRT: {
-    double root = cbrt(x), whole = round(root);
+    double root = ziran_cbrt(x), whole = round(root);
     return isfinite(x) && whole * whole * whole == x ? whole : root;
   }
   case ZIRAN_CEIL:
@@ -121,13 +123,13 @@ static inline double ziran_scalar(unsigned operation, double x, double y) {
   case ZIRAN_CLZ32:
     return ziran_clz32(ziran_modulo_u32(x));
   case ZIRAN_COS:
-    return cos(x);
+    return ziran_cos(x);
   case ZIRAN_COSH:
-    return cosh(x);
+    return ziran_cosh(x);
   case ZIRAN_EXP:
-    return exp(x);
+    return ziran_exp(x);
   case ZIRAN_EXPM1:
-    return expm1(x);
+    return ziran_expm1(x);
   case ZIRAN_FLOOR:
     return floor(x);
   case ZIRAN_FROUND:
@@ -135,35 +137,35 @@ static inline double ziran_scalar(unsigned operation, double x, double y) {
   case ZIRAN_F16ROUND:
     return ziran_round_binary(x, 2);
   case ZIRAN_LOG:
-    return log(x);
+    return ziran_log(x);
   case ZIRAN_LOG10:
-    return log10(x);
+    return ziran_log10(x);
   case ZIRAN_LOG1P:
-    return log1p(x);
+    return ziran_log1p(x);
   case ZIRAN_LOG2:
-    return log2(x);
+    return ziran_log2(x);
   case ZIRAN_ROUND_HALF_UP:
     return ziran_round_half_up(x);
   case ZIRAN_SIGN:
     return ziran_sign(x);
   case ZIRAN_SIN:
-    return sin(x);
+    return ziran_sin(x);
   case ZIRAN_SINH:
-    return sinh(x);
+    return ziran_sinh(x);
   case ZIRAN_SQRT:
     return sqrt(x);
   case ZIRAN_TAN:
-    return tan(x);
+    return ziran_tan(x);
   case ZIRAN_TANH:
-    return tanh(x);
+    return ziran_tanh(x);
   case ZIRAN_TRUNC:
     return trunc(x);
   case ZIRAN_ATAN2:
-    return atan2(x, y);
+    return ziran_atan2(x, y);
   case ZIRAN_IMUL:
     return ziran_signed32(ziran_modulo_u32(x) * ziran_modulo_u32(y));
   case ZIRAN_POW:
-    return pow(x, y);
+    return ziran_pow(x, y);
   case ZIRAN_MINIMUM:
     return isnan(x) || isnan(y)                        ? NAN
            : x < y || (x == 0 && y == 0 && signbit(x)) ? x
@@ -173,10 +175,15 @@ static inline double ziran_scalar(unsigned operation, double x, double y) {
            : x > y || (x == 0 && y == 0 && !signbit(x)) ? x
                                                         : y;
   case ZIRAN_HYPOT:
-    return hypot(x, y);
+    return ziran_hypot(x, y);
   default:
     return NAN;
   }
+}
+
+/* Every NaN result is the canonical quiet NaN on every host. */
+static inline double ziran_scalar(unsigned operation, double x, double y) {
+  return ziran_canonical_nan(ziran_scalar_result(operation, x, y));
 }
 
 #endif
