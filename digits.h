@@ -163,4 +163,121 @@ static inline int ziran_shortest_digits(double value, char digits[18], int *expo
   *exponent = k;
   return count;
 }
+
+/* Room for every digit of a binary64 value, which needs at most 767. */
+#define ZIRAN_EXACT_DIGITS 820
+
+/* Writes every decimal digit of a positive finite value as ASCII without a
+ * terminator and returns their count. A binary64 value is m * 2^e exactly,
+ * so its expansion ends: at most 767 significant digits, none of them
+ * leading or trailing zeros. The value equals 0.d1d2...dn * 10^*exponent.
+ * Fixed-precision formats round these digits with ziran_round_digits. */
+static inline int ziran_exact_digits(double value, char digits[ZIRAN_EXACT_DIGITS],
+                                     int *exponent) {
+  /* value = mantissa * 2^binary with 2^52 <= mantissa < 2^53; doubling and
+     halving are exact. */
+  double scaled = value;
+  int binary = 0;
+  while (scaled >= 9007199254740992.0) {
+    scaled *= 0.5;
+    binary++;
+  }
+  while (scaled < 4503599627370496.0) {
+    scaled += scaled;
+    binary--;
+  }
+  uint64_t mantissa = (uint64_t)scaled;
+  /* Decimal limbs of nine digits, least significant first: the integer
+     mantissa * 2^binary, or mantissa * 5^-binary scaled by 10^binary. */
+  uint32_t limbs[100];
+  int count = 0;
+  while (mantissa) {
+    limbs[count++] = (uint32_t)(mantissa % 1000000000u);
+    mantissa /= 1000000000u;
+  }
+  unsigned factor = binary >= 0 ? 2u : 5u;
+  for (int step = binary >= 0 ? binary : -binary; step > 0; step--) {
+    uint32_t carry = 0;
+    for (int j = 0; j < count; j++) {
+      uint64_t product = (uint64_t)limbs[j] * factor + carry;
+      limbs[j] = (uint32_t)(product % 1000000000u);
+      carry = (uint32_t)(product / 1000000000u);
+    }
+    if (carry) {
+      limbs[count++] = carry;
+    }
+  }
+  int total = 0;
+  char top[10];
+  int width = 0;
+  for (uint32_t limb = limbs[count - 1]; limb; limb /= 10u) {
+    top[width++] = (char)('0' + limb % 10u);
+  }
+  while (width) {
+    digits[total++] = top[--width];
+  }
+  for (int j = count - 1; j-- > 0;) {
+    uint32_t limb = limbs[j];
+    for (int k = 8; k >= 0; k--) {
+      digits[total + k] = (char)('0' + limb % 10u);
+      limb /= 10u;
+    }
+    total += 9;
+  }
+  *exponent = binary >= 0 ? total : total + binary;
+  while (total > 1 && digits[total - 1] == '0') {
+    total--;
+  }
+  return total;
+}
+
+/* Rounds the exact digits of 0.d1d2...dn * 10^*exponent to KEEP digits,
+ * ties to even, as C's printf does in the default rounding mode. KEEP may
+ * be zero or negative when the rounding position lies left of the first
+ * digit. Returns the new count, at most max(KEEP, 1); a carry out of the
+ * first digit raises *exponent. A count of zero means the value rounded
+ * to zero. */
+static inline int ziran_round_digits(char *digits, int count, int keep, int *exponent) {
+  if (keep >= count) {
+    return count;
+  }
+  int up;
+  if (keep < 0) {
+    up = 0;
+  } else {
+    int next = digits[keep] - '0';
+    int rest = 0;
+    for (int i = keep + 1; i < count; i++) {
+      rest |= digits[i] != '0';
+    }
+    int odd = keep > 0 && ((digits[keep - 1] - '0') & 1);
+    up = next > 5 || (next == 5 && (rest || odd));
+  }
+  if (keep <= 0) {
+    if (!up) {
+      return 0;
+    }
+    digits[0] = '1';
+    *exponent += 1 - keep;
+    return 1;
+  }
+  count = keep;
+  if (up) {
+    int i = count - 1;
+    while (i >= 0 && digits[i] == '9') {
+      digits[i--] = '0';
+    }
+    if (i >= 0) {
+      digits[i]++;
+    } else {
+      digits[0] = '1';
+      count = 1;
+      ++*exponent;
+    }
+  }
+  while (count > 1 && digits[count - 1] == '0') {
+    count--;
+  }
+  return count;
+}
 #endif

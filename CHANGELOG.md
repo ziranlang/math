@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add `ziran_exact_digits`, every decimal digit of a double, and
+  `ziran_round_digits`, rounding them to a digit position with ties to
+  even. Together they give the exact digits C's `printf` writes for `%e`,
+  `%f` and `%g` at any precision, without the host's printf or locale.
+
 - Accept base-4 and base-32 integers in the shared exact radix converter, fixing
   ECMAScript `parseInt` callers while preserving digit validation and rounding.
 
