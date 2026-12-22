@@ -35,6 +35,10 @@ static Value plan(Value context, Value args) {
 }
 
 static void zx_module_init(void) {
+  zxv_type_source(
+      "export declare const plan: (length: number, step: number, start?: number "
+      "| null, stop?: number | null) => { ok: boolean; first: number; stop: "
+      "number; step: number; count: number; };\n");
   zxv_export(
       "plan", zxv_bind(plan, zx_null()));
 }

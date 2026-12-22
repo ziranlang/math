@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Restore the TypeScript types of `math/range`.
 - Add `libm.h`, portable binary64 elementary functions from musl 1.2.6 with
   FMA contraction disabled and canonical NaN results, so every host and the
   Ziran C frontend return the same bits. `ziran_scalar` uses them instead of
