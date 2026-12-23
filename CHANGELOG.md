@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `ziran_shortest_digits` finds the digits of numbers with up to seven decimals directly, several times as fast.
 - Restore the TypeScript types of `math/range`.
 - Add `libm.h`, portable binary64 elementary functions from musl 1.2.6 with
   FMA contraction disabled and canonical NaN results, so every host and the

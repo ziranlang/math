@@ -57,10 +57,46 @@ static inline int ziran_digits_sum_compare(const ZiranBigInt *a, const ZiranBigI
   return ziran_bigint_magnitude(&sum.value, c);
 }
 
+/* The digits of a value below 10^15 with at most seven decimals, as
+ * ziran_shortest_digits gives them, or 0 for any other value. The first number of
+ * decimals that divides back to the value has the fewest digits: whole numbers of
+ * this size lie much further apart than the values that round to one number. */
+static inline int ziran_short_digits(double value, char digits[18], int *exponent) {
+  double power = 1;
+  for (int decimals = 0; decimals <= 7; decimals++, power *= 10) {
+    double scaled = value * power;
+    if (!(scaled < 1e15)) {
+      break;
+    }
+    double whole = floor(scaled + 0.5), gap = fabs(scaled - whole);
+    if (whole < 1 || gap > whole * 1e-15 || whole / power != value) {
+      continue;
+    }
+    char reversed[16] = {0};
+    int count = 0, zeros = 0;
+    for (uint64_t rest = (uint64_t)whole; rest; rest /= 10) {
+      reversed[count++] = (char)('0' + (int)(rest % 10));
+    }
+    while (zeros < count && reversed[zeros] == '0') {
+      zeros++;
+    }
+    *exponent = count - decimals;
+    for (int i = count; i > zeros; i--) {
+      digits[count - i] = reversed[i - 1];
+    }
+    return count - zeros;
+  }
+  return 0;
+}
+
 /* Writes the shortest digits of a positive finite value as ASCII without a
  * terminator and returns their count (at most 17). The value equals
  * 0.d1d2...dn * 10^*exponent. */
 static inline int ziran_shortest_digits(double value, char digits[18], int *exponent) {
+  int few = ziran_short_digits(value, digits, exponent);
+  if (few) {
+    return few;
+  }
   int binary;
   double fraction = frexp(value, &binary);
   uint64_t significand;
