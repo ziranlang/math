@@ -114,10 +114,8 @@ static inline double ziran_scalar_result(unsigned operation, double x, double y)
     return ziran_atan(x);
   case ZIRAN_ATANH:
     return ziran_atanh(x);
-  case ZIRAN_CBRT: {
-    double root = ziran_cbrt(x), whole = round(root);
-    return isfinite(x) && whole * whole * whole == x ? whole : root;
-  }
+  case ZIRAN_CBRT:
+    return ziran_cbrt(x);
   case ZIRAN_CEIL:
     return ceil(x);
   case ZIRAN_CLZ32:

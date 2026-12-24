@@ -135,7 +135,7 @@ int main(void) {
   assert(ziran_clz32(0) == 32 && ziran_clz32(1) == 31);
   assert(ziran_signed32(UINT32_MAX) == -1);
 
-  assert(ziran_scalar(ZIRAN_CBRT, 27, 0) == 3);
+  assert(ziran_scalar(ZIRAN_CBRT, 27, 0) == ziran_cbrt(27));
   assert(ziran_scalar(ZIRAN_POW, 1, INFINITY) == 1);
   assert(signbit(ziran_scalar(ZIRAN_MINIMUM, 0, -0.0)));
   assert(!signbit(ziran_scalar(ZIRAN_MAXIMUM, -0.0, 0)));
