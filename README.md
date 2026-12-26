@@ -1,5 +1,10 @@
 # Math
 
+`ziran_matrix3.h` provides single-precision 2D affine transforms and column-major
+3×3 matrices. Both use column vectors. Products and inverses allow in-place
+updates. An inverse returns zero for a singular input and leaves the destination
+unchanged. The rotation helper takes the axis and the cosine and sine of the angle.
+
 ## Exact finite binary64 sums
 
 `sum.h` provides `ZiranSum`, `ziran_sum_init`, `ziran_sum_add` and

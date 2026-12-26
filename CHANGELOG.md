@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add single-precision affine and 3×3 matrix operations to the C99 headers.
+
 - `ziran_shortest_digits` finds the digits of numbers with up to seven decimals directly, several times as fast.
 - Restore the TypeScript types of `math/range`.
 - Add `libm.h`, portable binary64 elementary functions from musl 1.2.6 with
