@@ -5,6 +5,13 @@
 updates. An inverse returns zero for a singular input and leaves the destination
 unchanged. The rotation helper takes the axis and the cosine and sine of the angle.
 
+`ziran_quaternion.h` stores the scalar component last in `ZxQuatf`. It supports
+Hamilton products, conjugation and rotation of a vector by a unit quaternion.
+The vector operation scales by the squared norm when given a non-unit input.
+`zx_quatf_matrix` and `zx_quatf_from_matrix` convert between unit quaternions
+and column-major rotation matrices. The two signs of a quaternion represent
+the same rotation. `tests/quaternion.c` checks both conversion directions.
+
 ## Exact finite binary64 sums
 
 `sum.h` provides `ZiranSum`, `ziran_sum_init`, `ziran_sum_add` and

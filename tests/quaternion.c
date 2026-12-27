@@ -18,5 +18,19 @@ int main(void) {
   for (int k = 0; k < 9; ++k) {
     assert(m.v[k] == (k == 1 || k == 5 || k == 6));
   }
+  ZxQuatf rotations[] = {q,
+                         i,
+                         j,
+                         {0, 0, 1, 0},
+                         {0, 0, 0, -1},
+                         {0.8f, 0, 0, -0.6f},
+                         {0, -0.8f, 0, 0.6f},
+                         {0, 0, 0.8f, 0.6f}};
+  for (unsigned k = 0; k < sizeof rotations / sizeof rotations[0]; ++k) {
+    q = rotations[k];
+    ZxQuatf result = zx_quatf_from_matrix(zx_quatf_matrix(q));
+    assert(fabs(fabs(zx_quatf_dot(q, result)) - 1) < 0.000001);
+    assert(fabs(zx_quatf_dot(result, result) - 1) < 0.000001);
+  }
   return 0;
 }
