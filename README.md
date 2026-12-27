@@ -1,5 +1,11 @@
 # Math
 
+`ziran_polygon.h` processes one single-precision edge at a time. Initialize
+`ZxPolygonMoments` to zero and feed every edge including the closing edge to
+`zx_polygon_edge`. Half of `twice_area` gives signed area. `zx_polygon_centroid`
+returns the origin for zero area. The header also provides triangle centers,
+barycentric interpolation, ray crossings and point transforms. See `tests/polygon.c`.
+
 `ziran_matrix3.h` provides single-precision 2D affine transforms and column-major
 3×3 matrices. Both use column vectors. Products and inverses allow in-place
 updates. An inverse returns zero for a singular input and leaves the destination

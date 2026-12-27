@@ -4,7 +4,7 @@
 
 - Add double-precision vector rotation, projection and axis-angle conversion to the C99 headers.
 
-- Add single-precision affine, 3×3 and 4×4 matrix and quaternion operations to the C99 headers.
+- Add single-precision polygon, affine, matrix and quaternion operations to the C99 headers.
 
 - `ziran_shortest_digits` finds the digits of numbers with up to seven decimals directly, several times as fast.
 - Restore the TypeScript types of `math/range`.
