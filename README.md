@@ -1,5 +1,20 @@
 # Math
 
+`ziran_bessel.h` evaluates `ziran_bessel(x, n, kind)` for unsigned integer
+orders and finite positive arguments. Use `'J'`, `'Y'` or `'K'`. J includes
+zero by continuity. Other arguments outside the domain return NaN.
+The operation uses constant storage and work linear in the order. Callers
+handle signed arguments, signed orders, poles, infinities and error reporting.
+
+The implementation extracts the BSD-3-Clause Ziran Formula routines from
+`functions/bessel.c` at `80a7d249ef10cd9465399df59647ba7a7aa07557`.
+It evaluates the integral with real components and computes small J without
+a spreadsheet gamma dependency. The existing musl 1.2.6 subset in `libm.h`
+supplies elementary operations and has no integer-order Bessel entry.
+See the [NIST series](https://dlmf.nist.gov/10.8), [recurrences](https://dlmf.nist.gov/10.6)
+and [computation methods](https://dlmf.nist.gov/10.74). `tests/bessel.c`
+checks values on both sides of the series boundary and the order transition.
+
 `ziran_distribution.h` accumulates single-precision probabilities in input order.
 Start `ZxDistributionf` at zero and call `zx_distribution_add` for every weight
 before calling `zx_distribution_next` once per weight. For unnormalized sums,
