@@ -34,6 +34,14 @@ static void circles(void) {
   other.angle = acos(-1) / 2;
   assert(zp_intersect(a, origin, 0, b, other, 0, &hit));
   assert(fabs(hit.point.y - 1.5) < 1e-12 && fabs(hit.normal.y - 1) < 1e-12);
+  ZpBounds bounds = zp_bounds(b, other, 0);
+  assert(fabs(bounds.low.x + 1) < 1e-12 && fabs(bounds.high.x - 1) < 1e-12);
+  assert(bounds.low.y == 1 && bounds.high.y == 3);
+  other = (ZpPose){.p = {-4, 5}, .angle = -0.0};
+  b->points[0] = (ZpVec){1, -2};
+  bounds = zp_bounds(b, other, 0);
+  assert(bounds.low.x == -4 && bounds.high.x == -2);
+  assert(bounds.low.y == 2 && bounds.high.y == 4);
   assert(!zp_intersect(a, origin, 1, b, other, 0, &hit));
   free(a);
   free(b);
@@ -41,6 +49,14 @@ static void circles(void) {
 
 int main(void) {
   circles();
+  for (int sign = 0; sign < 2; sign++) {
+    ZpPose pose = {.p = {-0.0, -0.0}, .angle = sign ? -0.0 : 0.0};
+    ZpVec point = {-0.0, -0.0};
+    ZpVec expected = zp_add(pose.p, zp_rotate(point, pose.angle));
+    zp_transform(pose, &point, &point, 1);
+    assert(signbit(point.x) == signbit(expected.x));
+    assert(signbit(point.y) == signbit(expected.y));
+  }
   ZpProxy proxies[8];
   for (size_t i = 0; i < 8; i++) {
     double x = i / 2, y = i == 5 ? 4 : 0;

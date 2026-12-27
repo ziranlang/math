@@ -163,9 +163,7 @@ int zp_intersect(const ZpShape *sa, ZpPose pa, size_t ia, const ZpShape *sb, ZpP
   /* A circle has a single support point before adding its radius. Avoid
    * constructing two polygon workspaces and scanning their vertices. */
   if (sa->kind == ZP_CIRCLE && sb->kind == ZP_CIRCLE) {
-    ZpVec a, b;
-    zp_transform(pa, sa->points, &a, 1);
-    zp_transform(pb, sb->points, &b, 1);
+    ZpVec a = zp_world(pa, sa->points[0]), b = zp_world(pb, sb->points[0]);
     ZpVec d = zp_sub(b, a);
     double distance = zp_length(d);
     hit->depth = sa->radius + sb->radius - distance;

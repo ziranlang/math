@@ -35,6 +35,11 @@ typedef struct {
 } ZpHit;
 
 static inline ZpVec zp_world(ZpPose t, ZpVec v) {
+  /* Translation-only poses need no trigonometry. Keep the signed sine of
+   * zero so the result agrees with the scalar transform even at the origin. */
+  if (t.angle == 0) {
+    return (ZpVec){(v.x - v.y * t.angle) + t.p.x, (v.y + v.x * t.angle) + t.p.y};
+  }
   return zp_add(t.p, zp_rotate(v, t.angle));
 }
 

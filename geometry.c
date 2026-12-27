@@ -4,12 +4,11 @@
 
 /* Two packed coordinates per lane pair. Each iteration consumes exactly one point. */
 void zp_transform(ZpPose pose, const ZpVec *src, ZpVec *dst, size_t count) {
-  const double c = cos(pose.angle), s = sin(pose.angle);
   if (count == 1) {
-    double x = src->x, y = src->y;
-    *dst = (ZpVec){(x * c - y * s) + pose.p.x, (y * c + x * s) + pose.p.y};
+    *dst = zp_world(pose, *src);
     return;
   }
+  const double c = cos(pose.angle), s = sin(pose.angle);
 #if defined(__x86_64__) && defined(__SSE2__) && !defined(ZP_PORTABLE)
   typedef double Pair __attribute__((vector_size(16)));
   Pair cosine = {c, c}, sine = {-s, s}, origin = {pose.p.x, pose.p.y};
@@ -90,6 +89,11 @@ int zp_contains(const ZpShape *s, ZpPose pose, ZpVec world) {
 ZpBounds zp_bounds(const ZpShape *s, ZpPose pose, size_t child) {
   if (!zp_valid_part(s, child)) {
     return (ZpBounds){0};
+  }
+  if (s->kind == ZP_CIRCLE) {
+    ZpVec p = zp_world(pose, s->points[0]);
+    ZpVec r = {s->radius, s->radius};
+    return (ZpBounds){zp_sub(p, r), zp_add(p, r)};
   }
   size_t count = s->kind == ZP_CHAIN ? 2 : s->count;
   ZpVec points[8];
