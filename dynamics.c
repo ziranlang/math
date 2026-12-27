@@ -159,34 +159,40 @@ int zp_intersect(const ZpShape *sa, ZpPose pa, size_t ia, const ZpShape *sb, ZpP
   if (!zp_valid_part(sa, ia) || !zp_valid_part(sb, ib) || !hit) {
     return 0;
   }
-  Part a = part(sa, pa, ia), b = part(sb, pb, ib);
   *hit = (ZpHit){.depth = DBL_MAX};
-  if (a.count == 1 && b.count == 1) {
-    ZpVec d = zp_sub(b.v[0], a.v[0]);
+  /* A circle has a single support point before adding its radius. Avoid
+   * constructing two polygon workspaces and scanning their vertices. */
+  if (sa->kind == ZP_CIRCLE && sb->kind == ZP_CIRCLE) {
+    ZpVec a, b;
+    zp_transform(pa, sa->points, &a, 1);
+    zp_transform(pb, sb->points, &b, 1);
+    ZpVec d = zp_sub(b, a);
     double distance = zp_length(d);
-    hit->depth = a.radius + b.radius - distance;
+    hit->depth = sa->radius + sb->radius - distance;
     if (hit->depth < 0) {
       return 0;
     }
     hit->normal = distance > 0 ? zp_mul(d, 1 / distance) : (ZpVec){1, 0};
-  } else {
-    for (int side = 0; side < 2; side++) {
-      const Part *p = side ? &b : &a, *other = side ? &a : &b;
-      if (p->count == 1) {
-        continue;
+    ZpVec edge = zp_add(a, zp_mul(hit->normal, sa->radius));
+    hit->point = zp_sub(edge, zp_mul(hit->normal, hit->depth / 2));
+    return 1;
+  }
+  Part a = part(sa, pa, ia), b = part(sb, pb, ib);
+  for (int side = 0; side < 2; side++) {
+    const Part *p = side ? &b : &a, *other = side ? &a : &b;
+    if (p->count == 1) {
+      continue;
+    }
+    for (size_t i = 0; i < p->count; i++) {
+      ZpVec edge = zp_sub(p->v[(i + 1) % p->count], p->v[i]);
+      if (!test_axis(&a, &b, zp_perp(edge), hit)) {
+        return 0;
       }
-      for (size_t i = 0; i < p->count; i++) {
-        ZpVec edge = zp_sub(p->v[(i + 1) % p->count], p->v[i]);
-        if (!test_axis(&a, &b, zp_perp(edge), hit)) {
-          return 0;
-        }
-        if (p->count == 2 && !test_axis(&a, &b, edge, hit)) {
-          return 0;
-        }
-        if (other->count == 1 &&
-            !test_axis(&a, &b, zp_sub(p->v[i], other->v[0]), hit)) {
-          return 0;
-        }
+      if (p->count == 2 && !test_axis(&a, &b, edge, hit)) {
+        return 0;
+      }
+      if (other->count == 1 && !test_axis(&a, &b, zp_sub(p->v[i], other->v[0]), hit)) {
+        return 0;
       }
     }
   }

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Skip sorting collision bounds that are already in sweep order.
+- Skip redundant collision sorting and compute circle contacts directly.
 
 - Share integer-order Bessel J, Y and K functions with C99 callers.
 
