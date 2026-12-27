@@ -1,5 +1,11 @@
 # Math
 
+`ziran_distribution.h` accumulates single-precision probabilities in input order.
+Start `ZxDistributionf` at zero and call `zx_distribution_add` for every weight
+before calling `zx_distribution_next` once per weight. For unnormalized sums,
+start with a total of one and skip the first pass. See `tests/distribution.c`
+for how to search a caller-owned frequency table and detect ties.
+
 `ziran_polygon.h` processes one single-precision edge at a time. Initialize
 `ZxPolygonMoments` to zero and feed every edge including the closing edge to
 `zx_polygon_edge`. Half of `twice_area` gives signed area. `zx_polygon_centroid`
