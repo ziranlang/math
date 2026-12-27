@@ -5,6 +5,11 @@
 updates. An inverse returns zero for a singular input and leaves the destination
 unchanged. The rotation helper takes the axis and the cosine and sine of the angle.
 
+`ziran_matrix4.h` provides column-major 4×4 products, determinants and
+inverses. `zx_mat4f_inverse` accepts its input by value, so the output may
+alias it. A singular matrix leaves the output unchanged. `tests/matrix4.c`
+checks both multiplication orders and inversion of a projective transform.
+
 `ziran_quaternion.h` stores the scalar component last in `ZxQuatf`. It supports
 Hamilton products, conjugation and rotation of a vector by a unit quaternion.
 The vector operation scales by the squared norm when given a non-unit input.
