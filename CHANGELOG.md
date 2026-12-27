@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Skip separated rows and columns during collision checks and compute circle bounds and contacts directly.
+- Predict constant motion with exact step rounding and skip separated rows and columns in collision checks.
 - Share integer-order Bessel J, Y and K functions with C99 callers.
 - Add double-precision vector rotation, projection and axis-angle conversion to the C99 headers.
 - Add single-precision cumulative distribution, polygon, line intersection, segment projection, affine, matrix and quaternion operations to the C99 headers.

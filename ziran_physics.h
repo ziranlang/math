@@ -110,6 +110,10 @@ ZpVec zp_velocity(const ZpBody *b, ZpVec point);
 void zp_apply(ZpBody *b, ZpVec vector, ZpVec point, double torque, int impulse,
               int wake);
 void zp_integrate(ZpBody *b, ZpVec gravity, double dt, int sleeping);
+/* Predict an isolated translation with unchanged forces. Returns zero without
+ * writing end if a substep, rotation or other state change may be needed. */
+int zp_translation(const ZpBody *body, ZpVec gravity, double dt, int sleeping,
+                   size_t count, ZpVec *end);
 void zp_collide(ZpBody *a, ZpBody *b, ZpHit *hit, double restitution, double friction);
 
 typedef enum {

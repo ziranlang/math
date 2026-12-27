@@ -1,6 +1,7 @@
 #include "ziran_physics.h"
 #include <float.h>
 #include <stdlib.h>
+#include <string.h>
 
 static int compare_proxy(const void *left, const void *right) {
   const ZpProxy *a = left, *b = right;
@@ -298,6 +299,37 @@ void zp_integrate(ZpBody *b, ZpVec gravity, double dt, int sleeping) {
     shift = zp_add(shift, zp_sub(center, zp_rotate(b->mass.center, b->pose.angle)));
   }
   b->pose.p = zp_add(b->pose.p, shift);
+}
+
+/* A fixed point of the velocity, rotation and sleep update stays fixed:
+ * none of those calculations depend on world position. Keep the individual
+ * additions, since multiplying the displacement by count rounds differently. */
+int zp_translation(const ZpBody *body, ZpVec gravity, double dt, int sleeping,
+                   size_t count, ZpVec *end) {
+  ZpVec p = body->pose.p;
+  if (!isfinite(p.x) || !isfinite(p.y) || !isfinite(body->pose.angle) ||
+      !isfinite(dt) || dt < 0 || body->bullet) {
+    return 0;
+  }
+  if (count && body->active && body->awake && body->motion != ZP_STATIC) {
+    ZpBody next;
+    memcpy(&next, body, sizeof next);
+    zp_integrate(&next, gravity, dt, sleeping);
+    p = next.pose.p;
+    next.pose.p = body->pose.p;
+    if ((!next.fixed && next.omega != 0) || memcmp(&next, body, sizeof next)) {
+      return 0;
+    }
+    ZpVec shift = zp_mul(next.velocity, dt);
+    for (size_t i = 1; i < count; i++) {
+      p = zp_add(p, shift);
+    }
+    if (!isfinite(p.x) || !isfinite(p.y)) {
+      return 0;
+    }
+  }
+  *end = p;
+  return 1;
 }
 
 static double effective(const ZpBody *a, const ZpBody *b, ZpVec p, ZpVec n) {

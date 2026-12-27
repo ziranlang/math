@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static void visit(void *context, const ZpProxy *a, const ZpProxy *b) {
   uint64_t *seen = context;
@@ -94,7 +95,37 @@ static void circles(void) {
   free(b);
 }
 
+static void translations(void) {
+  ZpVec zero = {0}, end;
+  for (int motion = ZP_STATIC; motion <= ZP_DYNAMIC; motion++) {
+    for (int i = -12; i <= 12; i++) {
+      ZpBody b = zp_body(motion, (ZpVec){-0.0, i / 7.0});
+      b.velocity = (ZpVec){i / 3.0, (-i) / 5.0};
+      ZpBody ref = b;
+      for (size_t n = 0; n <= 256; n++) {
+        assert(zp_translation(&b, zero, 1.0 / 60, 0, n, &end));
+        assert(!memcmp(&ref.pose.p, &end, sizeof end));
+        zp_integrate(&ref, zero, 1.0 / 60, 0);
+      }
+    }
+  }
+  ZpBody b = zp_body(ZP_DYNAMIC, zero);
+  end = (ZpVec){37, 18};
+  assert(!zp_translation(&b, zero, .1, 1, 8, &end));
+  assert(!zp_translation(&b, (ZpVec){0, 10}, .1, 0, 8, &end));
+  b.velocity.y = -0.0;
+  assert(!zp_translation(&b, zero, .1, 0, 8, &end));
+  b.velocity.y = 0;
+  b.omega = 1;
+  assert(!zp_translation(&b, zero, .1, 0, 8, &end));
+  b.omega = 0;
+  b.bullet = 1;
+  assert(!zp_translation(&b, zero, .1, 0, 8, &end));
+  assert(end.x == 37 && end.y == 18);
+}
+
 int main(void) {
+  translations();
   circles();
   columns();
   for (int sign = 0; sign < 2; sign++) {

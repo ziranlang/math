@@ -106,7 +106,10 @@ metres, angles in radians and time in seconds. The caller owns shape points,
 bodies, joint state and contact storage. `zp_sweep` sorts bounding boxes in
 place and visits overlapping pairs from different bodies. `zp_intersect` tests
 convex parts and `zp_collide` resolves one contact point. Integrate with
-`zp_integrate` and step each constraint with `zp_solve`. The x86-64 transform
+`zp_integrate` and step each constraint with `zp_solve`. `zp_translation` predicts
+an isolated body's final position when integration changes only its position.
+The caller must rule out contacts and constraints before applying that result.
+The x86-64 transform
 loop uses SSE2. Define `ZP_PORTABLE` to compare with the scalar C implementation.
 
 `ziran_batch.h` provides affine transforms, tint multiplication, sprite storage,
