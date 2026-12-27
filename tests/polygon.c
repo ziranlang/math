@@ -3,6 +3,26 @@
 
 int main(void) {
   ZxPoint2f a = {0, 0}, b = {4, 0}, c = {0, 3}, p = {2, 0.75f};
+  assert(zx_line_side(a, b, p) == 3 && zx_line_side(b, a, p) == -3);
+  assert(zx_line_side(a, b, b) == 0);
+  ZxPoint2f q = zx_segment_projection(a, b, p, 0);
+  assert(q.x == 2 && q.y == 0);
+  q = zx_segment_projection(a, b, p, 1);
+  assert(q.x == 2 && q.y == 0);
+  assert(zx_segment_projection(c, c, p, 0).y == 3);
+  assert(zx_segment_projection(a, b, (ZxPoint2f){5, 1}, 0).x == 4);
+  assert(zx_segment_projection(a, b, (ZxPoint2f){-1, 1}, 1).x == 0);
+  ZxPoint2f low = {2, -1}, high = {2, 1}, far = {8, 1}, down = {0, -2};
+  assert(zx_line_crossing(a, b, low, high, 2, &q) && q.x == 2 && q.y == 0);
+  assert(!zx_line_crossing(a, b, high, far, 0, &q) && q.x == 2 && q.y == 0);
+  assert(!zx_line_crossing(a, b, p, high, 2, &q));
+  assert(zx_line_crossing(a, b, p, high, 1, &q) && q.x == 2 && q.y == 0);
+  assert(!zx_line_crossing(a, b, far, (ZxPoint2f){8, -1}, 1, &q));
+  assert(zx_line_crossing(a, b, far, (ZxPoint2f){8, -1}, 0, &q) && q.x == 8);
+  assert(zx_line_crossing(a, b, b, c, 2, &q) && q.x == 4 && q.y == 0);
+  assert(zx_line_parameter(a, b, high, down) == 0.5f);
+  assert(zx_line_parameter(b, b, high, down) == -0.5f);
+  assert(isinf(zx_line_parameter(a, b, c, b)));
   ZxPolygonMoments m = {0};
   zx_polygon_edge(&m, c, a);
   zx_polygon_edge(&m, a, b);

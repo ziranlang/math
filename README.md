@@ -25,7 +25,11 @@ for how to search a caller-owned frequency table and detect ties.
 `ZxPolygonMoments` to zero and feed every edge including the closing edge to
 `zx_polygon_edge`. Half of `twice_area` gives signed area. `zx_polygon_centroid`
 returns the origin for zero area. The header also provides triangle centers,
-barycentric interpolation, ray crossings and point transforms. See `tests/polygon.c`.
+barycentric interpolation, ray crossings and point transforms.
+`zx_segment_projection` clamps a projected point to the segment. With
+`normalize` set it projects along a unit direction. `zx_line_crossing`
+constrains zero, one or both line parameters to the unit interval and leaves
+the output unchanged on a miss. See `tests/polygon.c`.
 
 `ziran_matrix3.h` provides single-precision 2D affine transforms and column-major
 3×3 matrices. Both use column vectors. Products and inverses allow in-place

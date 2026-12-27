@@ -30,6 +30,69 @@ static inline float zx_point2f_distance2(ZxPoint2f a, ZxPoint2f b) {
   return x * x + y * y;
 }
 
+static inline float zx_line_side(ZxPoint2f a, ZxPoint2f b, ZxPoint2f p) {
+  return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+}
+
+static inline ZxPoint2f zx_segment_projection(ZxPoint2f a, ZxPoint2f b, ZxPoint2f p,
+                                              int normalize) {
+  float dx = b.x - a.x, dy = b.y - a.y, len = zx_point2f_distance2(a, b);
+  if (len == 0) {
+    return a;
+  }
+  /* Projection along a unit direction rounds differently from division
+   * by the squared length. Choose the former for distance along the edge. */
+  if (normalize) {
+    len = sqrtf(len);
+    float scale = 1.0f / len;
+    dx *= scale;
+    dy *= scale;
+  }
+  float t = (p.x - a.x) * dx + (p.y - a.y) * dy;
+  if (!normalize) {
+    t /= len;
+    len = 1;
+  }
+  if (t <= 0) {
+    return a;
+  }
+  if (t >= len) {
+    return b;
+  }
+  return (ZxPoint2f){a.x + t * dx, a.y + t * dy};
+}
+
+/* Constrain neither parameter for lines, the first for a segment against a
+ * line, or both for two segments. Parallel lines have no unique crossing.
+ * On a miss the caller's output stays untouched. */
+static inline int zx_line_crossing(ZxPoint2f a, ZxPoint2f b, ZxPoint2f c, ZxPoint2f d,
+                                   int bounded, ZxPoint2f *out) {
+  float dx = b.x - a.x, dy = b.y - a.y, ex = d.x - c.x, ey = d.y - c.y;
+  float det = dx * ey - dy * ex;
+  if (det == 0) {
+    return 0;
+  }
+  float t = ((a.y - c.y) * ex - (a.x - c.x) * ey) / det;
+  if (bounded && (t < 0 || t > 1)) {
+    return 0;
+  }
+  if (bounded == 2) {
+    float u = ((a.y - c.y) * dx - (a.x - c.x) * dy) / det;
+    if (u < 0 || u > 1) {
+      return 0;
+    }
+  }
+  *out = (ZxPoint2f){a.x + dx * t, a.y + dy * t};
+  return 1;
+}
+
+/* Origins a, c and direction vectors b, d. A negative result is behind a. */
+static inline float zx_line_parameter(ZxPoint2f a, ZxPoint2f b, ZxPoint2f c,
+                                      ZxPoint2f d) {
+  float det = b.x * d.y - b.y * d.x;
+  return det == 0 ? INFINITY : (c.x - a.x) * (d.y / det) - (c.y - a.y) * (d.x / det);
+}
+
 static inline int zx_horizontal_crossing(ZxPoint2f a, ZxPoint2f b, ZxPoint2f p) {
   if ((a.y > p.y) == (b.y > p.y)) {
     return 0;
