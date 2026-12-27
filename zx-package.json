@@ -30,6 +30,7 @@
       "ziran_math.h",
       "ziran_vector.h",
       "ziran_vector3.h",
+      "ziran_rotation3.h",
       "ziran_matrix3.h",
       "ziran_matrix4.h",
       "ziran_quaternion.h",
