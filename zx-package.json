@@ -4,7 +4,7 @@
   "license": "BSD-3-Clause",
   "description": "Compute numeric functions, matrix operations and bounded index ranges.",
   "dependencies": {
-    "ziran/bytes": "6c49f6c8ca93b7515b538ee753412c7d20810757"
+    "ziran/bytes": "625fdf807a9769bb39e95514efc228456058676c"
   },
   "entries": {
     "math": {
