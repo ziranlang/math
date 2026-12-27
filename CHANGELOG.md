@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Skip sorting collision bounds that are already in sweep order.
+
 - Share integer-order Bessel J, Y and K functions with C99 callers.
 
 - Add double-precision vector rotation, projection and axis-angle conversion to the C99 headers.

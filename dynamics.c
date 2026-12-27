@@ -12,7 +12,14 @@ void zp_sweep(ZpProxy *proxies, size_t count, ZpVisit visit, void *context) {
   if (count < 2) {
     return;
   }
-  qsort(proxies, count, sizeof(*proxies), compare_proxy);
+  /* Ordered bodies often remain ordered across steps. The sweep needs
+   * only nondecreasing lower bounds, including ties at the same x. */
+  for (size_t i = 1; i < count; i++) {
+    if (!(proxies[i - 1].bounds.low.x <= proxies[i].bounds.low.x)) {
+      qsort(proxies, count, sizeof(*proxies), compare_proxy);
+      break;
+    }
+  }
   for (size_t i = 0; i < count; i++) {
     const ZpProxy *a = proxies + i;
     for (size_t j = i + 1; j < count; j++) {
