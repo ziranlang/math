@@ -12,6 +12,53 @@ static void visit(void *context, const ZpProxy *a, const ZpProxy *b) {
   *seen |= pair;
 }
 
+typedef struct {
+  size_t pairs[64][2], count;
+} Visits;
+
+static void record(void *context, const ZpProxy *a, const ZpProxy *b) {
+  Visits *visits = context;
+  assert(a->body < b->body && visits->count < 64);
+  visits->pairs[visits->count][0] = a->child;
+  visits->pairs[visits->count++][1] = b->child;
+}
+
+/* Compare the exact visit sequence with exhaustive overlap checks in the
+ * sweep's x order, including repeated bodies and varying vertical extents. */
+static void columns(void) {
+  for (int direction = -1; direction <= 1; direction++) {
+    for (int gap = 0; gap < 8; gap++) {
+      for (int displaced = -1; displaced < 8; displaced++) {
+        ZpProxy proxies[8];
+        for (int i = 0; i < 8; i++) {
+          double y = direction * gap * (i == displaced ? 0 : i);
+          double low = y - (direction <= 0 ? i % 3 : 0);
+          double high = y + (direction >= 0 ? i % 4 : 0);
+          proxies[i] = (ZpProxy){.bounds = {{0, low}, {1, high}},
+                                 .body = (size_t)(7 - i) % 5,
+                                 .child = (size_t)i};
+        }
+        Visits visits = {0};
+        zp_sweep(proxies, 8, record, &visits);
+        size_t next = 0;
+        for (size_t i = 0; i < 8; ++i) {
+          for (size_t j = i + 1; j < 8; ++j) {
+            const ZpProxy *a = proxies + i, *b = proxies + j;
+            if (a->body == b->body || !zp_overlap(a->bounds, b->bounds)) {
+              continue;
+            }
+            assert(next < visits.count);
+            assert(visits.pairs[next][0] == (a->body < b->body ? i : j));
+            assert(visits.pairs[next][1] == (a->body < b->body ? j : i));
+            next++;
+          }
+        }
+        assert(next == visits.count);
+      }
+    }
+  }
+}
+
 static void circles(void) {
   ZpShape *a = calloc(1, sizeof *a + sizeof(ZpVec));
   ZpShape *b = calloc(1, sizeof *b + sizeof(ZpVec));
@@ -49,6 +96,7 @@ static void circles(void) {
 
 int main(void) {
   circles();
+  columns();
   for (int sign = 0; sign < 2; sign++) {
     ZpPose pose = {.p = {-0.0, -0.0}, .angle = sign ? -0.0 : 0.0};
     ZpVec point = {-0.0, -0.0};

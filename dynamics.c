@@ -20,6 +20,14 @@ void zp_sweep(ZpProxy *proxies, size_t count, ZpVisit visit, void *context) {
       break;
     }
   }
+  /* Columns and sloped rows can overlap along x for their entire length.
+   * Keep the original visit order, but stop at a vertical gap when the
+   * remaining near edges can only move farther away. */
+  int rising = 1, falling = 1;
+  for (size_t i = 1; i < count && (rising || falling); ++i) {
+    rising &= proxies[i - 1].bounds.low.y <= proxies[i].bounds.low.y;
+    falling &= proxies[i - 1].bounds.high.y >= proxies[i].bounds.high.y;
+  }
   for (size_t i = 0; i < count; i++) {
     const ZpProxy *a = proxies + i;
     for (size_t j = i + 1; j < count; j++) {
@@ -27,8 +35,19 @@ void zp_sweep(ZpProxy *proxies, size_t count, ZpVisit visit, void *context) {
       if (b->bounds.low.x > a->bounds.high.x) {
         break;
       }
-      if (a->body == b->body || a->bounds.low.y > b->bounds.high.y ||
-          a->bounds.high.y < b->bounds.low.y) {
+      if (a->bounds.high.y < b->bounds.low.y) {
+        if (rising) {
+          break;
+        }
+        continue;
+      }
+      if (a->bounds.low.y > b->bounds.high.y) {
+        if (falling) {
+          break;
+        }
+        continue;
+      }
+      if (a->body == b->body) {
         continue;
       }
       if (a->body < b->body) {
