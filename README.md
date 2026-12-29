@@ -1,5 +1,12 @@
 # Math
 
+`special.h` evaluates inverse erf and erfc with the AS 241 rational
+approximations from Go 1.27.4 `src/math/erfinv.go` (BSD-3-Clause, see
+`LICENSE`). The central branch retains the original signed argument. The
+complementary tail branch takes the logarithm of the supplied probability
+directly, so the smallest positive binary64 inputs still give finite values.
+`tests/special.c` checks high-precision reference values, poles and domain errors.
+
 `ziran_bessel.h` evaluates `ziran_bessel(x, n, kind)` for unsigned integer
 orders and finite positive arguments. Use `'J'`, `'Y'` or `'K'`. J includes
 zero by continuity. Other arguments outside the domain return NaN.
