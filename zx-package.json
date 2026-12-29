@@ -29,6 +29,7 @@
       "digits.h",
       "ziran_math.h",
       "ziran_bessel.h",
+      "special.h",
       "ziran_vector.h",
       "ziran_polygon.h",
       "ziran_distribution.h",
