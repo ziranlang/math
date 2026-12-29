@@ -128,6 +128,28 @@ static inline int ziran_decimal_bits(const ZiranBigInt *v) {
   return (int)(32 * (v->n - 1)) + bits;
 }
 
+/* Under binary64 round-to-nearest-even, both operands are exact through
+ * 5^22 and 2^53. A single multiply or divide therefore rounds just once.
+ * The caller checks the floating environment and supplies validated digits. */
+static inline int ziran_decimal_short(const char *digits, size_t count,
+                                      int64_t exponent, double *result) {
+  static const double powers[] = {1,    1e1,  1e2,  1e3,  1e4,  1e5,  1e6,  1e7,
+                                  1e8,  1e9,  1e10, 1e11, 1e12, 1e13, 1e14, 1e15,
+                                  1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22};
+  if (count > 16 || exponent < -22 || exponent > 22) {
+    return 0;
+  }
+  uint64_t n = 0;
+  for (size_t i = 0; i < count; i++) {
+    n = n * 10 + (digits[i] - '0');
+  }
+  if (n > (UINT64_C(1) << 53)) {
+    return 0;
+  }
+  *result = exponent < 0 ? (double)n / powers[-exponent] : (double)n * powers[exponent];
+  return 1;
+}
+
 /* Nonempty ASCII digits times 10^exponent; leading zeroes are accepted.
  * The caller validates the digit alphabet and handles sign and special values. */
 static inline double ziran_decimal(const char *digits, size_t count, int64_t exponent) {

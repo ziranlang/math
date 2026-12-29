@@ -105,6 +105,19 @@ static void radix_test(void) {
 
 int main(void) {
   decimal_test();
+  double short_value;
+  for (int e = -22; e <= 22; e++) {
+    for (unsigned i = 0; i < 100; i++) {
+      char digits[24];
+      int n = snprintf(digits, sizeof digits, "%u%05u", next(), next() % 100000);
+      assert(ziran_decimal_short(digits, n, e, &short_value));
+      assert(short_value == ziran_decimal(digits, n, e));
+    }
+  }
+  assert(ziran_decimal_short("9007199254740992", 16, -1, &short_value));
+  assert(!ziran_decimal_short("9007199254740993", 16, -1, &short_value));
+  assert(!ziran_decimal_short("1", 1, -23, &short_value));
+  assert(!ziran_decimal_short("1", 1, 23, &short_value));
   for (unsigned operation = ZIRAN_ABS; operation <= ZIRAN_HYPOT; operation++) {
     assert(ziran_scalar_arity(operation) == (operation < ZIRAN_ATAN2 ? 1u : 2u));
   }

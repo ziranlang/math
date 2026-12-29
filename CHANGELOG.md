@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add single-rounding conversion for short decimal inputs to the C99 math core.
 - Predict constant motion with exact step rounding and skip separated rows and columns in collision checks.
 - Share integer-order Bessel J, Y and K functions with C99 callers.
 - Add double-precision vector rotation, projection and axis-angle conversion to the C99 headers.
