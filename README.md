@@ -174,6 +174,11 @@ up to nine decimal digits and divides by the same radix for output. Other
 bases use the largest group that fits in one limb. Power-of-two bases pack
 and unpack bits directly, including digits that cross limb boundaries.
 
+Truncating division reuses the single-word division used for text output.
+For wider divisors the C99 core normalizes both magnitudes and computes
+one quotient word per step. The two result buffers hold the working digits,
+so division needs no additional allocation or wider integer type.
+
 ## Shortest decimal digits
 
 `digits.h` produces the fewest significant decimal digits that read back as

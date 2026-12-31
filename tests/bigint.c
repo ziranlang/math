@@ -37,7 +37,67 @@ static void check(const char *text, unsigned base, int negative) {
   free(value);
 }
 
+static ZiranBigInt *allocate_integer(size_t words) {
+  ZiranBigInt *value = calloc(1, sizeof *value + words * sizeof(uint32_t));
+  assert(value);
+  return value;
+}
+
+static void check_division(const ZiranBigInt *a, const ZiranBigInt *b) {
+  ZiranBigInt *q = allocate_integer(a->n);
+  ZiranBigInt *r = allocate_integer(b->n + 1);
+  ziran_bigint_divide(q, r, a, b);
+  assert(q->negative == (q->n && a->negative != b->negative));
+  assert(r->negative == (r->n && a->negative));
+  assert(!q->n || q->words[q->n - 1]);
+  assert(!r->n || r->words[r->n - 1]);
+  assert(ziran_bigint_magnitude(r, b) < 0);
+  ZiranBigInt *product = allocate_integer(q->n + b->n);
+  ZiranBigInt *sum = allocate_integer(q->n + b->n + 1);
+  ziran_bigint_product(product, q, b);
+  ziran_bigint_sum(sum, product, r, 0);
+  assert(!ziran_bigint_compare(sum, a));
+  free(sum);
+  free(product);
+  free(r);
+  free(q);
+}
+
+static void division_cases(void) {
+  ZiranBigInt *a = allocate_integer(64), *b = allocate_integer(32);
+  a->n = 3;
+  b->n = 2;
+  b->words[1] = UINT32_C(0x80000000);
+  b->words[0] = UINT32_MAX;
+  /* Two add-backs, then a quotient estimate above UINT32_MAX. */
+  a->words[2] = UINT32_C(0x7fffffff);
+  check_division(a, b);
+  a->words[2]++;
+  check_division(a, b);
+  check_division(b, b);
+  uint32_t state = 1;
+  for (unsigned k = 0; k < 4096; k++) {
+    a->n = k % 65;
+    b->n = 1 + k / 65 % 32;
+    for (size_t i = 0; i < a->n + b->n; i++) {
+      state = state * 1664525u + 1013904223u;
+      if (i < a->n) {
+        a->words[i] = state;
+      } else {
+        b->words[i - a->n] = state;
+      }
+    }
+    b->words[b->n - 1] = (b->words[b->n - 1] >> (k % 32)) | 1u;
+    a->negative = k & 1;
+    b->negative = (k >> 1) & 1;
+    check_division(ziran_bigint_trim(a), b);
+  }
+  free(b);
+  free(a);
+}
+
 int main(void) {
+  division_cases();
   check("0000000000000000000000000000000000000000", 10, 1);
   check("0001000000000000000000000000001", 10, 1);
   check("4294967295", 10, 0);

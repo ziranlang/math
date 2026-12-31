@@ -363,27 +363,88 @@ static inline ZiranBigInt *ziran_bigint_product(ZiranBigInt *out, const ZiranBig
   return ziran_bigint_trim(out);
 }
 
+/* Shift into the division workspace, returning the word above it. */
+static inline uint32_t ziran_bigint_normalize(uint32_t *out, const ZiranBigInt *v,
+                                              unsigned shift) {
+  uint64_t carry = 0;
+  for (size_t i = 0; i < v->n; i++) {
+    carry |= (uint64_t)v->words[i] << shift;
+    out[i] = (uint32_t)carry;
+    carry >>= 32;
+  }
+  return (uint32_t)carry;
+}
+
+/* Divide high:u by the normalized n-word divisor v. The incoming partial
+ * remainder is smaller than v, so the quotient fits in a single word. */
+static inline uint32_t ziran_bigint_quotient_word(uint64_t high, uint32_t *u,
+                                                  const uint32_t *v, size_t n) {
+  uint64_t digit = ((high << 32) | u[n - 1]) / v[n - 1];
+  if (digit > UINT32_MAX) {
+    digit = UINT32_MAX;
+  }
+  uint64_t borrow = 0;
+  for (size_t i = 0; i < n; i++) {
+    uint64_t product = digit * v[i] + borrow;
+    uint32_t low = (uint32_t)product;
+    borrow = (product >> 32) + (u[i] < low);
+    u[i] -= low;
+  }
+  /* Ignoring the low divisor words can overestimate by at most two.
+   * Each add-back restores one divisor until the subtraction is exact. */
+  while (high < borrow) {
+    digit--;
+    uint64_t carry = 0;
+    for (size_t i = 0; i < n; i++) {
+      carry += (uint64_t)u[i] + v[i];
+      u[i] = (uint32_t)carry;
+      carry >>= 32;
+    }
+    high += carry;
+  }
+  return (uint32_t)digit;
+}
+
 /* Truncating division by a nonzero divisor. The quotient takes the product of
  * the signs and the remainder the dividend's sign. Capacities a->n and
  * b->n + 1, zero-filled. */
 static inline void ziran_bigint_divide(ZiranBigInt *quotient, ZiranBigInt *remainder,
                                        const ZiranBigInt *a, const ZiranBigInt *b) {
-  quotient->n = a->n;
-  remainder->n = 0;
-  for (size_t bit = a->n * 32; bit--;) {
-    uint64_t carry = (a->words[bit / 32] >> (bit % 32)) & 1;
-    for (size_t j = 0; j < remainder->n; j++) {
-      carry |= (uint64_t)remainder->words[j] << 1;
-      remainder->words[j] = (uint32_t)carry;
-      carry >>= 32;
+  size_t n = b->n;
+  uint32_t *u = quotient->words, *v = remainder->words;
+  if (ziran_bigint_magnitude(a, b) < 0) {
+    quotient->n = 0;
+    remainder->n = a->n;
+    memcpy(v, a->words, a->n * sizeof *v);
+  } else if (n == 1) {
+    quotient->n = a->n;
+    memcpy(u, a->words, a->n * sizeof *u);
+    v[0] = ziran_bigint_divide_word(u, a->n, b->words[0]);
+    remainder->n = 1;
+  } else {
+    unsigned shift = 0;
+    while ((b->words[n - 1] << shift) < UINT32_C(0x80000000)) {
+      shift++;
     }
-    if (carry) {
-      remainder->words[remainder->n++] = (uint32_t)carry;
+    ziran_bigint_normalize(v, b, shift);
+    uint32_t high = ziran_bigint_normalize(u, a, shift);
+    quotient->n = a->n - n + 1;
+    /* Keep the next high word in a register and store each quotient word
+     * in the slot just vacated by the shrinking partial remainder. */
+    for (size_t i = quotient->n; i--;) {
+      uint32_t digit = ziran_bigint_quotient_word(high, u + i, v, n);
+      high = u[i + n - 1];
+      u[i + n - 1] = digit;
     }
-    if (ziran_bigint_magnitude(remainder, b) >= 0) {
-      ziran_bigint_subtract_magnitude(remainder, b);
-      quotient->words[bit / 32] |= UINT32_C(1) << (bit % 32);
+    remainder->n = n;
+    uint64_t window = high;
+    for (size_t i = n; i--;) {
+      v[i] = (uint32_t)(window >> shift);
+      if (i) {
+        window = (window << 32) | u[i - 1];
+      }
     }
+    memmove(u, u + n - 1, quotient->n * sizeof *u);
   }
   remainder->negative = a->negative;
   quotient->negative = a->negative ^ b->negative;
