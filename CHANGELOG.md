@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Expose scalar decomposition, bit conversion, Bessel and fast inverse error functions to compiled programs, including subnormal tail probabilities.
-- Add single-rounding conversion for short decimal inputs to the C99 math core.
+- Add single-rounding conversion for short decimal inputs to the C99 math core. Convert big integers in groups of digits or directly by bits.
 - Predict constant motion with exact step rounding and skip separated rows and columns in collision checks.
 - Share integer-order Bessel J, Y and K functions with C99 callers.
 - Add double-precision vector rotation, projection and axis-angle conversion to the C99 headers.

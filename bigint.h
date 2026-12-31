@@ -57,13 +57,33 @@ static inline unsigned ziran_bigint_digit(unsigned c) {
   return c >= 'a' && c <= 'z' ? c - 'a' + 10 : 36;
 }
 
-/* Limbs needed for `count` digits in `base` (2..36). */
-static inline size_t ziran_bigint_digits_capacity(size_t count, unsigned base) {
+static inline unsigned ziran_bigint_digit_bits(unsigned base) {
   unsigned bits = 1;
   while ((1u << bits) < base) {
     bits++;
   }
-  return count ? (count * bits - 1) / 32 + 1 : 0;
+  return bits;
+}
+
+/* Limbs needed for `count` digits in `base` (2..36). */
+static inline size_t ziran_bigint_digits_capacity(size_t count, unsigned base) {
+  unsigned bits = ziran_bigint_digit_bits(base);
+  return count / 32 * bits + (count % 32 * bits + 31) / 32;
+}
+
+/* Largest group whose radix fits in one limb. */
+static inline unsigned ziran_bigint_group(unsigned base, uint32_t *radix) {
+  if (base == 10) {
+    *radix = 1000000000u;
+    return 9;
+  }
+  unsigned width = 1;
+  *radix = base;
+  while (*radix <= UINT32_MAX / base) {
+    *radix *= base;
+    width++;
+  }
+  return width;
 }
 
 /* Replaces |v| with |v| * factor + addend in place. Needs one spare limb. */
@@ -86,12 +106,43 @@ static inline int ziran_bigint_parse(ZiranBigInt *out, const uint16_t *s, size_t
                                      unsigned base, int negative) {
   out->n = 0;
   out->negative = negative;
-  for (size_t i = 0; i < n; i++) {
-    unsigned digit = ziran_bigint_digit(s[i]);
-    if (digit >= base) {
-      return 0;
+  if (!(base & (base - 1))) {
+    unsigned width = ziran_bigint_digit_bits(base), bits = 0;
+    uint64_t pending = 0;
+    while (n) {
+      unsigned digit = ziran_bigint_digit(s[--n]);
+      if (digit >= base) {
+        return 0;
+      }
+      pending |= (uint64_t)digit << bits;
+      bits += width;
+      if (bits >= 32) {
+        out->words[out->n++] = (uint32_t)pending;
+        pending >>= 32;
+        bits -= 32;
+      }
     }
-    ziran_bigint_scale(out, base, digit);
+    if (pending) {
+      out->words[out->n++] = (uint32_t)pending;
+    }
+  } else {
+    uint32_t radix;
+    unsigned width = ziran_bigint_group(base, &radix);
+    /* Only the first group may be short, when the accumulator is zero. */
+    size_t take = n % width ? n % width : width;
+    while (n) {
+      uint32_t group = 0;
+      for (size_t i = 0; i < take; i++) {
+        unsigned digit = ziran_bigint_digit(*s++);
+        if (digit >= base) {
+          return 0;
+        }
+        group = group * base + digit;
+      }
+      ziran_bigint_scale(out, radix, group);
+      n -= take;
+      take = width;
+    }
   }
   ziran_bigint_trim(out);
   return 1;
@@ -159,24 +210,68 @@ static inline size_t ziran_bigint_text_capacity(const ZiranBigInt *a) {
   return a->n * 32 + 3;
 }
 
+/* Divide a magnitude in place and return the low group of digits. */
+static inline uint32_t ziran_bigint_divide_word(uint32_t *words, size_t n,
+                                                uint32_t radix) {
+  uint64_t rem = 0;
+  while (n) {
+    uint64_t x = (rem << 32) | words[--n];
+    words[n] = (uint32_t)(x / radix);
+    rem = x % radix;
+  }
+  return (uint32_t)rem;
+}
+
 /* Writes lowercase digits in `base` (2..36) with a leading '-' for negative
  * values and returns the length. `scratch` holds a->n limbs. */
 static inline size_t ziran_bigint_to_text(char *out, uint32_t *scratch,
                                           const ZiranBigInt *a, unsigned base) {
   size_t limbs = a->n, n = 0;
-  memcpy(scratch, a->words, limbs * sizeof *scratch);
-  do {
-    uint64_t rem = 0;
-    for (size_t j = limbs; j--;) {
-      uint64_t x = (rem << 32) | scratch[j];
-      scratch[j] = (uint32_t)(x / base);
-      rem = x % base;
+  static const char digits[] = "0123456789abcdefghijklmnopqrstuvwxyz";
+  if (limbs <= 1) {
+    uint32_t word = limbs ? a->words[0] : 0;
+    do {
+      out[n++] = digits[word % base];
+      word /= base;
+    } while (word);
+  } else if (!(base & (base - 1))) {
+    unsigned width = ziran_bigint_digit_bits(base), bits = 0;
+    uint64_t pending = 0;
+    for (size_t i = 0; i < limbs; i++) {
+      pending |= (uint64_t)a->words[i] << bits;
+      bits += 32;
+      while (bits >= width) {
+        out[n++] = digits[pending & (base - 1)];
+        pending >>= width;
+        bits -= width;
+      }
     }
-    out[n++] = "0123456789abcdefghijklmnopqrstuvwxyz"[rem];
-    while (limbs && !scratch[limbs - 1]) {
-      limbs--;
+    if (pending) {
+      out[n++] = digits[pending];
     }
-  } while (limbs);
+    while (n > 1 && out[n - 1] == '0') {
+      n--;
+    }
+  } else {
+    uint32_t radix;
+    unsigned width = ziran_bigint_group(base, &radix);
+    memcpy(scratch, a->words, limbs * sizeof *scratch);
+    while (limbs) {
+      uint32_t group = base == 10
+                           ? ziran_bigint_divide_word(scratch, limbs, 1000000000u)
+                           : ziran_bigint_divide_word(scratch, limbs, radix);
+      while (limbs && !scratch[limbs - 1]) {
+        limbs--;
+      }
+      /* Preserve zero padding in every group below the most significant. */
+      unsigned used = 0;
+      do {
+        out[n++] = digits[group % base];
+        group /= base;
+        used++;
+      } while (group || (limbs && used < width));
+    }
+  }
   if (a->negative) {
     out[n++] = '-';
   }

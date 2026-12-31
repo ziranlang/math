@@ -169,6 +169,11 @@ the caller passes zero-filled storage of the capacity each one names.
 Whitespace, prefixes, sign rules, size limits, error types and messages belong
 to each language adapter.
 
+Integer text conversion reuses the C99 limb scaling operation for groups of
+up to nine decimal digits and divides by the same radix for output. Other
+bases use the largest group that fits in one limb. Power-of-two bases pack
+and unpack bits directly, including digits that cross limb boundaries.
+
 ## Shortest decimal digits
 
 `digits.h` produces the fewest significant decimal digits that read back as
