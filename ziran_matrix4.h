@@ -47,10 +47,12 @@ static inline int zx_mat4f_inverse(ZxMat4f m, ZxMat4f *out) {
     int x = col == 0, y = 1 + (col <= 1), z = 2 + (col <= 2);
     for (int row = 0; row < 4; ++row) {
       int a = 4 * (row == 0), b = 4 * (1 + (row <= 1)), c = 4 * (2 + (row <= 2));
-      float minor = v[b + x] * v[c + y] * v[a + z] - v[c + x] * v[b + y] * v[a + z] +
-                    v[c + x] * v[a + y] * v[b + z] - v[a + x] * v[c + y] * v[b + z] -
-                    v[b + x] * v[a + y] * v[c + z] + v[a + x] * v[b + y] * v[c + z];
-      out->v[4 * col + row] = (row + col) % 2 ? -minor * scale : minor * scale;
+      float d = v[b + x] * v[c + y] * v[a + z], e = v[c + x] * v[b + y] * v[a + z],
+            f = v[c + x] * v[a + y] * v[b + z], g = v[a + x] * v[c + y] * v[b + z],
+            h = v[b + x] * v[a + y] * v[c + z], i = v[a + x] * v[b + y] * v[c + z];
+      /* A negated sum would turn a zero into -0. */
+      float minor = (row + col) % 2 ? e - d - f + g + h - i : d - e + f - g - h + i;
+      out->v[4 * col + row] = minor * scale;
     }
   }
   return 1;

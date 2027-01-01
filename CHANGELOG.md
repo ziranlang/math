@@ -7,7 +7,7 @@
 - Predict constant motion with exact step rounding and skip separated rows and columns in collision checks.
 - Share integer-order Bessel J, Y and K functions with C99 callers.
 - Add double-precision vector rotation, projection and axis-angle conversion to the C99 headers.
-- Add single-precision cumulative distribution, polygon, line intersection, segment projection, affine, matrix and quaternion operations to the C99 headers.
+- Add single-precision cumulative distribution, polygon, line intersection, segment projection, affine, matrix and quaternion operations to the C99 headers. An inverse 4×4 matrix keeps the sign of its zeros.
 - `ziran_shortest_digits` finds the digits of numbers with up to seven decimals directly, several times as fast.
 - Restore the TypeScript types of `math/range`.
 - Add `libm.h`, portable binary64 elementary functions from musl 1.2.6 with
