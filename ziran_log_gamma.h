@@ -27,14 +27,59 @@ static inline double ziran_log_gamma_two(double z) {
   return z * sum;
 }
 
-/* Positive arguments up to 2.5. Reduce about the nearer zero without
- * rounding x + 1 first or subtracting large Stirling terms near a zero. */
+/* fdlibm e_lgamma_r.c approximations around 1 and the minimum. */
+/*
+ * ====================================================
+ * Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+ *
+ * Developed at SunSoft, a Sun Microsystems, Inc. business.
+ * Permission to use, copy, modify, and distribute this
+ * software is freely granted, provided that this notice
+ * is preserved.
+ * ====================================================
+ *
+ */
 static inline double ziran_log_gamma_small(double x) {
-  if (x >= 1.5) {
-    return ziran_log_gamma_two(x - 2);
+  /* Apply the recurrence without first rounding x+1. */
+  int shift = x < 0x1.ccccdp-1;
+  double scale = shift ? -log(x) : 0;
+  double y = shift ? x : x - 1;
+  if (y < 0x1.da661p-3) {
+    double p = y * (-7.72156649015328655494e-02 +
+                    y * (6.32827064025093366517e-01 +
+                         y * (1.45492250137234768737e+00 +
+                              y * (9.77717527963372745603e-01 +
+                                   y * (2.28963728064692451092e-01 +
+                                        y * 1.33810918536787660377e-02)))));
+    double q = 1 + y * (2.45597793713041134822e+00 +
+                        y * (2.12848976379893395361e+00 +
+                             y * (7.69285150456672783825e-01 +
+                                  y * (1.04222645593369134254e-01 +
+                                       y * 3.21709242282423911810e-03))));
+    return scale + (p / q - 0.5 * y);
   }
-  double z = x < 0.5 ? x : x - 1;
-  double value = ziran_log_gamma_two(z) - log1p(z);
-  return x < 0.5 ? value - log(x) : value;
+  if (y < 0x1.76944p-1) {
+    const double minimum = 1.46163214496836224576e+00;
+    y = x - (minimum - shift);
+    double z = y * y, w = z * y;
+    double p =
+        (4.83836122723810047042e-01 +
+         w * (-3.27885410759859649565e-02 +
+              w * (6.10053870246291332635e-03 + w * (-1.40346469989232843813e-03 +
+                                                     w * 3.15632070903625950361e-04))));
+    double q = (-1.47587722994593911752e-01 +
+                w * (1.79706750811820387126e-02 +
+                     w * (-3.68452016781138256760e-03 +
+                          w * (8.81081882437654011382e-04 +
+                               w * -3.12754168375120860518e-04))));
+    double r =
+        (6.46249402391333854778e-02 +
+         w * (-1.03142241298341437450e-02 +
+              w * (2.25964780900612472250e-03 + w * (-5.38595305356740546715e-04 +
+                                                     w * 3.35529192635519073543e-04))));
+    double correction = z * p - (-3.63867699703950536541e-18 - w * (q + y * r));
+    return scale + (-1.21486290535849611461e-01 + correction);
+  }
+  return scale + ziran_log_gamma_two(shift ? x - 1 : x - 2);
 }
 #endif
