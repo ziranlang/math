@@ -1,5 +1,12 @@
 # Math
 
+`ziran_precise.h` provides C99 programs with compensated `hypot` and
+`atan2` and a sign-dependent `expm1` formula for `tanh`. The angle table
+contains the rounded values and residuals of `atan(k/16)` computed with
+mpmath at 100 decimal digits. `tests/precise.c` checks quadrant boundaries,
+extreme scales, special values and binary64 rounding. These functions use
+the C99 adapter’s elementary operations, leaving the ZX opcodes unchanged.
+
 `ziran_erf.h` uses the [fdlibm error functions](https://netlib.org/fdlibm/s_erf.c)
 with paired polynomial terms and a split exponential in the tail.
 `ziran_log_gamma.h` uses [fdlibm](https://netlib.org/fdlibm/e_lgamma_r.c)
