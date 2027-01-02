@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Preserve log gamma precision near 1 and 2 for compiled programs.
 - Expose scalar decomposition, bit conversion, Bessel and fast inverse error functions to compiled programs, including subnormal tail probabilities.
 - Add single-rounding conversion for short decimal inputs to the C99 math core. Convert big integers in groups of digits or directly by bits. Divide big integers one word at a time.
 - Predict constant motion with exact step rounding and skip separated rows and columns in collision checks.

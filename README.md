@@ -1,5 +1,13 @@
 # Math
 
+`ziran_log_gamma.h` evaluates log gamma on (0, 2.5] from [DLMF
+5.7.3](https://dlmf.nist.gov/5.7.E3). The C99 gamma functions use it near
+the zeros at 1 and 2, where shifting to Stirling’s range loses significant
+digits. The series shares the argument reduction used in FreeBSD msun and
+Rust 1.95’s MIT-licensed libm. Its coefficients are independently evaluated
+from the zeta function. `tests/log_gamma.c` checks high-precision values on
+both sides of each zero.
+
 `special.h` evaluates inverse erf and erfc with the AS 241 rational
 approximations from Go 1.27.4 `src/math/erfinv.go` (BSD-3-Clause, see
 `LICENSE`). The central branch retains the original signed argument. The
